@@ -10,12 +10,15 @@
   const EASE_OUT = 'cubic-bezier(.23,1,.32,1)';      // 進場一律減速
   const DONE_KEY = 'lr.tourDone', AI_KEY = 'lr.aiTipDone', SET_KEY = 'lr.settingsTipDone';   // 導覽看過／AI 搜尋教學看過（導覽第 2 頁）／設定導覽看過
   const RM_K = .35;   // 降低動態效果時，延遲縮短為 35%
-  const ITEMS = [
-    { id: 'btnSleep', title: '定時停止', sub: '到時間自動停止' },
-    { id: 'btnTheme', title: '深色／淺色', sub: '切換外觀' },
-    { id: 'btnLayout', title: '分類版面', sub: '直排或橫排切換' },
-    { id: 'btnSettings', title: '設定', sub: '匯入、配色、備份' },
+  function t(key, vars) { return window.LRI18N ? window.LRI18N.t(key, vars) : key; }
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const items = () => [
+    { id: 'btnSleep', title: t('tour.items.sleep.title'), sub: t('tour.items.sleep.sub') },
+    { id: 'btnTheme', title: t('tour.items.theme.title'), sub: t('tour.items.theme.sub') },
+    { id: 'btnLayout', title: t('tour.items.layout.title'), sub: t('tour.items.layout.sub') },
+    { id: 'btnSettings', title: t('settings.title'), sub: t('tour.items.settings.sub') },
   ];
+  const aiSteps = () => [t('tour.ai.step1'), t('tour.ai.step2'), t('tour.ai.step3')];
   const stagesImpl = {};
   let cur = null;
 
@@ -23,7 +26,7 @@
   const f = n => Math.round(n * 10) / 10;
   const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
   const sv = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let v = Math.imul(a ^ (a >>> 15), 1 | a); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; }
   const jit = (r, k) => (r() - .5) * 2 * k;
   // 元素相對某個定位祖先左上角的位置（沿 offsetParent 累加；不受動畫中的 transform 影響）
   const rel = (e, top) => { let x = 0, y = 0; for (let p = e; p && p !== top; p = p.offsetParent) { x += p.offsetLeft; y += p.offsetTop; } return { x, y }; };
@@ -44,12 +47,12 @@
   }
   function ring(cx, cy, r, rand, a0 = Math.PI / 2, turns = 1.06) {   // 手繪圈：繞一圈多一點，半徑慢慢外擴並帶抖動
     const pts = [], n = 14, grow = 2.2 + rand() * 1.2, sq = .94 + rand() * .1;
-    for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + t * turns * Math.PI * 2, rr = r + t * grow + jit(rand, .9); pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * sq }); }
+    for (let i = 0; i <= n; i++) { const u = i / n, a = a0 + u * turns * Math.PI * 2, rr = r + u * grow + jit(rand, .9); pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * sq }); }
     return smooth(pts);
   }
   function oval(cx, cy, rx, ry, rand, a0 = -Math.PI / 2, turns = 1.05) {   // 手繪橢圓框，圈住一顆按鈕
     const pts = [], n = 18, grow = 2 + rand() * 1.5;
-    for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + t * turns * Math.PI * 2; pts.push({ x: cx + Math.cos(a) * (rx + t * grow) + jit(rand, .9), y: cy + Math.sin(a) * (ry + t * grow * .6) + jit(rand, .9) }); }
+    for (let i = 0; i <= n; i++) { const u = i / n, a = a0 + u * turns * Math.PI * 2; pts.push({ x: cx + Math.cos(a) * (rx + u * grow) + jit(rand, .9), y: cy + Math.sin(a) * (ry + u * grow * .6) + jit(rand, .9) }); }
     return smooth(pts);
   }
   function arrow(a, b, rand, o = {}) {   // 手繪箭頭：a 起點、b 箭尖；主線＋淡的第二筆＋兩筆不對稱箭頭
@@ -94,13 +97,13 @@
 
   // ---- 量測四顆按鈕與可用區 ----
   function measure() {
-    const T = ITEMS.map(it => {
+    const T = items().map(it => {
       const b = document.getElementById(it.id); if (!b) return null;
       const r = b.getBoundingClientRect();
       return { ...it, rect: r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
     }).filter(Boolean).sort((a, b) => a.cx - b.cx);
     const top = document.querySelector('header.top').getBoundingClientRect(), brand = document.querySelector('.brand').getBoundingClientRect(), bar = document.getElementById('bar').getBoundingClientRect();
-    return { T, bounds: { left: Math.max(16, brand.left), right: Math.max(...T.map(t => t.rect.right)), top: top.bottom, bottom: bar.top - 10 } };
+    return { T, bounds: { left: Math.max(16, brand.left), right: Math.max(...T.map(x => x.rect.right)), top: top.bottom, bottom: bar.top - 10 } };
   }
 
   function build(name, anim) {
@@ -108,7 +111,7 @@
     const m = measure();
     const root = el('div', 'lrt-root', document.body);
     root.dataset.variant = name; root.dataset.phase = 'playing';
-    root.setAttribute('role', 'region'); root.setAttribute('aria-label', '功能導覽');
+    root.setAttribute('role', 'region'); root.setAttribute('aria-label', t('tour.aria'));
     const svg = sv('svg', { class: 'lrt-svg', 'aria-hidden': 'true' }, root);
     const ctx = {
       root, svg, anim, reduce: reduced(), anims: [], W: document.documentElement.clientWidth, H: innerHeight, targets: m.T, bounds: m.bounds,
@@ -118,8 +121,8 @@
       foot(minY, delay) {   // 「下一步／知道了」與提示：貼在播放列上方的空白處，右緣對齊設定鈕；minY＝不得高於此
         const w = el('div', 'lrt-foot', root);
         const hint = el('span', 'lrt-hint', w);
-        hint.textContent = ctx.stage.last ? '之後可在「設定」的「？」重新導覽' : `${ctx.stage.i + 1} / ${ctx.stage.n}`;
-        const ok = el('button', 'lrt-ok', w); ok.type = 'button'; ok.textContent = ctx.stage.last ? '知道了' : '下一步';
+        hint.textContent = ctx.stage.last ? t('tour.replayHint') : `${ctx.stage.i + 1} / ${ctx.stage.n}`;
+        const ok = el('button', 'lrt-ok', w); ok.type = 'button'; ok.textContent = t(ctx.stage.last ? 'common.gotIt' : 'common.next');
         ok.addEventListener('click', () => advance()); ctx.okBtn = ok;
         const ww = w.offsetWidth, hh = w.offsetHeight, right = Math.min(m.bounds.right, ctx.W - 16);
         w.style.left = f(Math.max(16, right - ww)) + 'px'; w.style.top = f(Math.max(minY, m.bounds.bottom - hh - 6)) + 'px';
@@ -192,32 +195,32 @@
     root.classList.add('dark-scrim'); ctx.fade(el('div', 'lrt-wash', root), { duration: 300, y: 0, scale: 1 });
     const compact = ctx.availH < 330 || ctx.W > 700 && ctx.H < 520;   // 橫向或很矮：便條改單行
     const gap = compact ? 5 : 6;
-    const notes = T.map(t => {
+    const notes = T.map(btn => {
       const n = el('div', 'lrt-note a' + (compact ? ' one' : ''), root);
-      n.innerHTML = `<b>${t.title}</b><span>${t.sub}</span>`;
+      n.innerHTML = `<b>${esc(btn.title)}</b><span>${esc(btn.sub)}</span>`;
       n.style.setProperty('--rot', ((rand() - .5) * 2.2).toFixed(2) + 'deg');
       return n;
     });
-    const tipY = Math.max(...T.map(t => t.cy)) + 16;   // 箭尖落在筆圈左下，不是正下方（正下方會像氣球線）
+    const tipY = Math.max(...T.map(btn => btn.cy)) + 16;   // 箭尖落在筆圈左下，不是正下方（正下方會像氣球線）
     let y = tipY + (compact ? 12 : 20), bottom = y;
     const items = [];
-    T.forEach((t, i) => {   // 便條由上而下、箭頭由左而右「階梯」排列，保證箭頭彼此不交叉
-      const n = notes[i], xr = t.cx - 40;
+    T.forEach((btn, i) => {   // 便條由上而下、箭頭由左而右「階梯」排列，保證箭頭彼此不交叉
+      const n = notes[i], xr = btn.cx - 40;
       n.style.maxWidth = Math.max(120, xr - B.left) + 'px';
       const w = n.offsetWidth, h = n.offsetHeight;
       n.style.left = f(xr - w) + 'px'; n.style.top = f(y) + 'px';
-      items.push({ t, n, xr, mid: y + h / 2 });
+      items.push({ btn, n, xr, mid: y + h / 2 });
       y += h + gap; bottom = y - gap;
     });
     let end = 0;
     items.forEach((it, i) => {
       const t0 = 300 + i * 430;
       ctx.fade(it.n, { delay: t0, duration: 280 });
-      const a = arrow({ x: it.xr + 3, y: it.mid }, { x: it.t.cx - 15, y: tipY }, rand, { c2dx: -15 - (it.mid - tipY) * .07, c2k: .42, c1k: .82 });
+      const a = arrow({ x: it.xr + 3, y: it.mid }, { x: it.btn.cx - 15, y: tipY }, rand, { c2dx: -15 - (it.mid - tipY) * .07, c2k: .42, c1k: .82 });
       ctx.draw(sv('path', { d: a.shaft, class: 'lrt-line' }, svg), { delay: t0 + 160, duration: 560 });
       ctx.draw(sv('path', { d: a.shaft2, class: 'lrt-line2' }, svg), { delay: t0 + 200, duration: 560, soft: true });
       a.heads.forEach((d, k) => ctx.draw(sv('path', { d, class: 'lrt-line' }, svg), { delay: t0 + 700 + k * 70, duration: 130 }));
-      ctx.draw(sv('path', { d: ring(it.t.cx, it.t.cy, 16, rand, 2.35), class: 'lrt-ring' }, svg), { delay: t0 + 800, duration: 360 });
+      ctx.draw(sv('path', { d: ring(it.btn.cx, it.btn.cy, 16, rand, 2.35), class: 'lrt-ring' }, svg), { delay: t0 + 800, duration: 360 });
       end = t0 + 1160;
     });
     ctx.foot(bottom + 12, end + 100);
@@ -237,9 +240,9 @@
     const cw = Math.min(W - 32, wide ? 520 : 372);
     const card = el('div', 'lrt-note a lrt-guide', root); card.style.width = cw + 'px'; card.dataset.stage = cfg.id;
     card.style.setProperty('--rot', ((rand() - .5) * 1.6).toFixed(2) + 'deg');
-    const html = plain => `<h3>${cfg.title}</h3>`
-      + (cfg.steps ? `<ol>${cfg.steps.map((s, i) => `<li><i class="n">${i + 1}</i><span>${s}</span></li>`).join('')}</ol>` : `<p class="body">${cfg.text}</p>`)
-      + (plain && wide && cfg.tip ? `<p class="tip">${cfg.tip}　·　位置：${cfg.where}</p>` : (cfg.tip ? `<p class="tip">${cfg.tip}</p>` : '') + (plain ? `<p class="where">位置：${cfg.where}</p>` : ''));
+    const html = plain => `<h3>${esc(cfg.title)}</h3>`
+      + (cfg.steps ? `<ol>${cfg.steps.map((s, i) => `<li><i class="n">${i + 1}</i><span>${esc(s)}</span></li>`).join('')}</ol>` : `<p class="body">${esc(cfg.text)}</p>`)
+      + (plain && wide && cfg.tip ? `<p class="tip">${esc(t('tour.tipWhere', { tip: cfg.tip, place: cfg.where }))}</p>` : (cfg.tip ? `<p class="tip">${esc(cfg.tip)}</p>` : '') + (plain ? `<p class="where">${esc(t('tour.where', { place: cfg.where }))}</p>` : ''));
     const left = Math.max(16, (W - cw) / 2);
     card.style.left = f(left) + 'px';
     // 版面決定：箭頭模式放得下就用，放不下先縮小字級，還是放不下才改純文字
@@ -248,8 +251,8 @@
     if (tr) {
       for (const compact of [false, true]) {
         card.classList.toggle('compact', compact); card.innerHTML = html(false);
-        const t = cfg.side === 'above' ? B.top + 4 : tr.bottom + 34;
-        if (t + card.offsetHeight <= room()) { mode = 'arrow'; top = t; break; }
+        const y = cfg.side === 'above' ? B.top + 4 : tr.bottom + 34;
+        if (y + card.offsetHeight <= room()) { mode = 'arrow'; top = y; break; }
       }
     }
     if (mode === 'plain') {
@@ -263,73 +266,73 @@
     card.dataset.mode = mode;
     const ch = card.offsetHeight, cr = left + cw;
     // 動畫：便條 → 標題底線 → 步驟逐一（數字圈跟著畫）→ 箭頭 → 目標橢圓框 → 按鈕列
-    let t = 200;
+    let at = 200;
     ctx.fade(card, { delay: 80, duration: 280, y: 8 });
     const h3 = card.querySelector('h3');
     const cs = sv('svg', { class: 'lrt-cardsvg', 'aria-hidden': 'true' }, card);   // 卡片內的手繪裝飾要畫在卡片裡（卡片底色會蓋住外層線條）
     const wob = (x0, x1, y) => { const p = []; for (let i = 0; i <= 8; i++) p.push({ x: x0 + (x1 - x0) * i / 8, y: y + Math.sin(i * 1.7 + rand() * 2) * 1.4 + jit(rand, .6) }); return smooth(p); };
     const hp = rel(h3, card);
-    ctx.draw(sv('path', { d: wob(hp.x - 2, hp.x + h3.offsetWidth + 6, hp.y + h3.offsetHeight + 2), class: 'lrt-line' }, cs), { delay: t + 120, duration: 360 });
-    t += 520;
+    ctx.draw(sv('path', { d: wob(hp.x - 2, hp.x + h3.offsetWidth + 6, hp.y + h3.offsetHeight + 2), class: 'lrt-line' }, cs), { delay: at + 120, duration: 360 });
+    at += 520;
     const lis = card.querySelectorAll('li');
     lis.forEach((li, i) => {
       const n = li.querySelector('.n'), p = rel(n, card);
-      ctx.fade(li, { delay: t + i * 320, duration: 240, y: 5, scale: 1 });
-      ctx.draw(sv('path', { d: ring(p.x + n.offsetWidth / 2, p.y + n.offsetHeight / 2, n.offsetWidth / 2 - 3.2, rand, 2.4), class: 'lrt-ring' }, cs), { delay: t + i * 320 + 120, duration: 320 });
+      ctx.fade(li, { delay: at + i * 320, duration: 240, y: 5, scale: 1 });
+      ctx.draw(sv('path', { d: ring(p.x + n.offsetWidth / 2, p.y + n.offsetHeight / 2, n.offsetWidth / 2 - 3.2, rand, 2.4), class: 'lrt-ring' }, cs), { delay: at + i * 320 + 120, duration: 320 });
     });
     const after = lis.length ? lis.length * 320 : 0;
-    card.querySelectorAll('.body,.tip,.where').forEach((p, i) => ctx.fade(p, { delay: t + after + i * 160, duration: 240, y: 4, scale: 1 }));
-    t += (lis.length ? after : 320) + 200;
+    card.querySelectorAll('.body,.tip,.where').forEach((p, i) => ctx.fade(p, { delay: at + after + i * 160, duration: 240, y: 4, scale: 1 }));
+    at += (lis.length ? after : 320) + 200;
     if (mode === 'arrow') {
       const rx = tr.width / 2 + 8, ry = tr.height / 2 + 6, tcx = tr.left + tr.width / 2, tcy = tr.top + tr.height / 2;
       const ax = Math.min(Math.max(tcx, left + 36), cr - 36);
       const a = cfg.side === 'above'
         ? arrow({ x: ax, y: top + ch - 2 }, { x: tcx, y: tcy - ry - 3 }, rand, { mode: 'vert', c1dx: (tcx - ax) * .3, c2dx: -4 })
         : arrow({ x: ax, y: top + 2 }, { x: tcx, y: tcy + ry + 3 }, rand, { mode: 'vert', c1dx: (tcx - ax) * .3, c2dx: -4 });
-      ctx.draw(sv('path', { d: a.shaft, class: 'lrt-line' }, svg), { delay: t, duration: 520 });
-      ctx.draw(sv('path', { d: a.shaft2, class: 'lrt-line2' }, svg), { delay: t + 40, duration: 520, soft: true });
-      a.heads.forEach((d, k) => ctx.draw(sv('path', { d, class: 'lrt-line' }, svg), { delay: t + 480 + k * 70, duration: 120 }));
-      ctx.draw(sv('path', { d: oval(tcx, tcy, rx, ry, rand), class: 'lrt-ring' }, svg), { delay: t + 640, duration: 420 });
-      t += 1100;
+      ctx.draw(sv('path', { d: a.shaft, class: 'lrt-line' }, svg), { delay: at, duration: 520 });
+      ctx.draw(sv('path', { d: a.shaft2, class: 'lrt-line2' }, svg), { delay: at + 40, duration: 520, soft: true });
+      a.heads.forEach((d, k) => ctx.draw(sv('path', { d, class: 'lrt-line' }, svg), { delay: at + 480 + k * 70, duration: 120 }));
+      ctx.draw(sv('path', { d: oval(tcx, tcy, rx, ry, rand), class: 'lrt-ring' }, svg), { delay: at + 640, duration: 420 });
+      at += 1100;
     }
-    ctx.foot(top + ch + 12, t + 80);
-    return t + 340;
+    ctx.foot(top + ch + 12, at + 80);
+    return at + 340;
   }
-  stagesImpl.a2a = ctx => guide(ctx, { id: 'a2a', title: 'AI 搜尋', targetId: 'btnEmptyAi', side: 'above', where: '設定 → AI 搜尋',
-    steps: ['輸入主題', '複製提示詞，貼到其他對話 AI 進行搜尋', '複製貼上結果，完成匯入'], tip: '提醒：類別可以自己新增' });
-  stagesImpl.a2b = ctx => guide(ctx, { id: 'a2b', title: '手動新增', targetId: 'btnEmptyAdd', side: 'below', where: '畫面底部「＋ 新增電台」',
-    text: '直接輸入電台名稱和網址，就能手動新增電台。' });
+  stagesImpl.a2a = ctx => guide(ctx, { id: 'a2a', title: t('aiImport.search'), targetId: 'btnEmptyAi', side: 'above', where: t('tour.ai.where'),
+    steps: aiSteps(), tip: t('tour.ai.tip') });
+  stagesImpl.a2b = ctx => guide(ctx, { id: 'a2b', title: t('empty.add'), targetId: 'btnEmptyAdd', side: 'below', where: t('tour.add.where'),
+    text: t('tour.add.body') });
 
   // ================= 設定導覽（第一次進設定，所有人都看；6 頁，每頁圈住一格並用一句話說明）=================
   // 做在設定視窗裡（dialog 的子元素），不需要處理最上層（top layer）疊放，舊版 iOS 也能用。
   // 只有最後一頁按「知道了」才算看過（lr.settingsTipDone）；按設定的「關閉」或 Esc 離開則下次進設定從第 1 頁再看。
-  const SET_PAGES = [
-    { id: 'btnGroupPick', title: '顯示分類', text: '決定首頁要顯示哪些分類，也能新增、編輯或刪除分類。關掉的分類，電台不會被刪除。' },
-    { id: 'btnManage', title: '電台管理', text: '整理你的電台：隱藏不想看的、移除不要的。隱藏隨時能再打開，移除後也能復原。' },
-    { id: 'btnInstall', title: '加入主畫面', text: '把 LeaRadio 放到手機主畫面，像 App 一樣開啟；點開有教學。' },
-    { id: 'btnAiImport', title: 'AI 搜尋', steps: ['輸入主題', '複製提示詞，貼到其他對話 AI 進行搜尋', '複製貼上結果，完成匯入'], tip: '提醒：類別可以自己新增' },
-    { id: 'btnReset', title: '重設', text: '恢復預設排序，或一次清空所有電台與分類。清空前會確認，也能復原。' },
-    { id: 'btnBackup', title: '清單備份', text: '把電台清單匯出成檔案備份，或從檔案、文字匯入。換手機或重裝時用。' },
+  const setPages = () => [
+    { id: 'btnGroupPick', title: t('settings.groups'), text: t('settingsTour.groups.body') },
+    { id: 'btnManage', title: t('settings.manage'), text: t('settingsTour.manage.body') },
+    { id: 'btnInstall', title: t('settings.install'), text: t('settingsTour.install.body') },
+    { id: 'btnAiImport', title: t('aiImport.search'), steps: aiSteps(), tip: t('tour.ai.tip') },
+    { id: 'btnReset', title: t('settings.reset'), text: t('settingsTour.reset.body') },
+    { id: 'btnBackup', title: t('settings.backup'), text: t('settingsTour.backup.body') },
   ];
   let hint = null;
   function hintCleanup() { if (!hint) return; hint.ctx.anims.forEach(a => { try { a.cancel(); } catch { /* */ } }); hint.root.remove(); hint = null; }
   function hintPages() {   // 只列出目前看得到的格子（例如已安裝成 App 時「加入主畫面」不顯示）
-    return SET_PAGES.filter(p => { const t = document.getElementById(p.id); return t && !t.closest('[hidden]') && t.offsetWidth > 0; });
+    return setPages().filter(p => { const e = document.getElementById(p.id); return e && !e.closest('[hidden]') && e.offsetWidth > 0; });
   }
   function hintRender(pages, i) {
     const dlg = document.getElementById('dlgSettings'); if (!dlg || !dlg.open) return;
     const prev = hint; if (prev) { prev.ctx.anims.forEach(a => { try { a.cancel(); } catch { /* */ } }); prev.root.remove(); }
     const pg = pages[i], tile = document.getElementById(pg.id), last = i === pages.length - 1;
     const ctx = { anim: true, reduce: reduced(), anims: [] }, rand = rng(20261202 + i);
-    const root = el('div', 'lrt-sh', dlg); root.setAttribute('role', 'note'); root.setAttribute('aria-label', '設定說明');
+    const root = el('div', 'lrt-sh', dlg); root.setAttribute('role', 'note'); root.setAttribute('aria-label', t('settingsTour.aria'));
     root.dataset.page = i + 1; root.dataset.total = pages.length; root.dataset.target = pg.id;
     const svg = sv('svg', { class: 'lrt-svg', 'aria-hidden': 'true' }, root);
     const card = el('div', 'lrt-note a lrt-guide compact', root);
     card.style.setProperty('--rot', ((rand() - .5) * 1.2).toFixed(2) + 'deg');
-    card.innerHTML = `<h3>${pg.title}</h3>`
-      + (pg.steps ? `<ol>${pg.steps.map((s, k) => `<li><i class="n">${k + 1}</i><span>${s}</span></li>`).join('')}</ol>` : `<p class="body">${pg.text}</p>`)
-      + (pg.tip ? `<p class="tip">${pg.tip}</p>` : '')
-      + `<div class="lrt-shfoot"><span class="cnt">${i + 1} / ${pages.length}</span><button type="button" class="lrt-ok">${last ? '知道了' : '下一步'}</button></div>`;
+    card.innerHTML = `<h3>${esc(pg.title)}</h3>`
+      + (pg.steps ? `<ol>${pg.steps.map((s, k) => `<li><i class="n">${k + 1}</i><span>${esc(s)}</span></li>`).join('')}</ol>` : `<p class="body">${esc(pg.text)}</p>`)
+      + (pg.tip ? `<p class="tip">${esc(pg.tip)}</p>` : '')
+      + `<div class="lrt-shfoot"><span class="cnt">${i + 1} / ${pages.length}</span><button type="button" class="lrt-ok">${esc(t(last ? 'common.gotIt' : 'common.next'))}</button></div>`;
     const w = dlg.clientWidth; card.style.left = '12px'; card.style.width = (w - 24) + 'px';
     const ch = card.offsetHeight, tp = rel(tile, dlg), tw = tile.offsetWidth, th = tile.offsetHeight, GAP = 30;
     // 位置：上方放得下就放上方（箭頭由上往下），否則放下方（箭頭由下往上），再不行就貼視窗頂端不畫箭頭
@@ -343,32 +346,32 @@
     const h3 = card.querySelector('h3'), hp = rel(h3, card), wob = [];
     for (let k = 0; k <= 8; k++) wob.push({ x: hp.x - 2 + (h3.offsetWidth + 8) * k / 8, y: hp.y + h3.offsetHeight + 2 + Math.sin(k * 1.7 + rand() * 2) * 1.4 });
     dr(sv('path', { d: smooth(wob), class: 'lrt-line' }, cs), { delay: 160, duration: 300 });
-    let t = 480;
+    let at = 480;
     card.querySelectorAll('li').forEach((li, k) => {
       const n = li.querySelector('.n'), p = rel(n, card);
-      fd(li, { delay: t + k * 280, duration: 220, y: 5, scale: 1 });
-      dr(sv('path', { d: ring(p.x + n.offsetWidth / 2, p.y + n.offsetHeight / 2, n.offsetWidth / 2 - 3.2, rand, 2.4), class: 'lrt-ring' }, cs), { delay: t + k * 280 + 100, duration: 280 });
+      fd(li, { delay: at + k * 280, duration: 220, y: 5, scale: 1 });
+      dr(sv('path', { d: ring(p.x + n.offsetWidth / 2, p.y + n.offsetHeight / 2, n.offsetWidth / 2 - 3.2, rand, 2.4), class: 'lrt-ring' }, cs), { delay: at + k * 280 + 100, duration: 280 });
     });
     const steps = card.querySelectorAll('li').length;
     card.querySelectorAll('.body').forEach(p => fd(p, { delay: 380, duration: 240, y: 4, scale: 1 }));
-    t += steps ? steps * 280 + 120 : 360;
+    at += steps ? steps * 280 + 120 : 360;
     if (mode !== 'none') {
       const cx = tp.x + tw / 2, cy = tp.y + th / 2, rx = tw / 2 + 4, ry = th / 2 + 3, left = 12, right = 12 + (w - 24);
       const ax = Math.min(Math.max(cx, left + 36), right - 36);
       const a = mode === 'above'
         ? arrow({ x: ax, y: top + ch - 2 }, { x: cx, y: cy - ry - 3 }, rand, { mode: 'vert', c1dx: (cx - ax) * .3, c2dx: -3 })
         : arrow({ x: ax, y: top + 2 }, { x: cx, y: cy + ry + 3 }, rand, { mode: 'vert', c1dx: (cx - ax) * .3, c2dx: -3 });
-      dr(sv('path', { d: a.shaft, class: 'lrt-line' }, svg), { delay: t, duration: 360 });
-      dr(sv('path', { d: a.shaft2, class: 'lrt-line2' }, svg), { delay: t + 30, duration: 360, soft: true });
-      a.heads.forEach((d, k) => dr(sv('path', { d, class: 'lrt-line' }, svg), { delay: t + 330 + k * 60, duration: 120 }));
-      dr(sv('path', { d: oval(cx, cy, rx, ry, rand, mode === 'above' ? -Math.PI / 2 : Math.PI / 2), class: 'lrt-ring' }, svg), { delay: t + 460, duration: 340 });
-      t += 820;
+      dr(sv('path', { d: a.shaft, class: 'lrt-line' }, svg), { delay: at, duration: 360 });
+      dr(sv('path', { d: a.shaft2, class: 'lrt-line2' }, svg), { delay: at + 30, duration: 360, soft: true });
+      a.heads.forEach((d, k) => dr(sv('path', { d, class: 'lrt-line' }, svg), { delay: at + 330 + k * 60, duration: 120 }));
+      dr(sv('path', { d: oval(cx, cy, rx, ry, rand, mode === 'above' ? -Math.PI / 2 : Math.PI / 2), class: 'lrt-ring' }, svg), { delay: at + 460, duration: 340 });
+      at += 820;
     }
-    fd(card.querySelector('.lrt-shfoot'), { delay: Math.max(300, t - 500), duration: 220, y: 0, scale: 1 });
+    fd(card.querySelector('.lrt-shfoot'), { delay: Math.max(300, at - 500), duration: 220, y: 0, scale: 1 });
     card.querySelector('.lrt-ok').addEventListener('click', () => { if (last) { setFlag(SET_KEY); hintCleanup(); } else hintRender(pages, i + 1); });
     hint = { root, ctx, i };
     root.dataset.phase = ctx.reduce ? 'done' : 'playing';
-    setTimeout(() => { if (hint && hint.root === root) root.dataset.phase = 'done'; }, ctx.reduce ? 800 : t + 300);
+    setTimeout(() => { if (hint && hint.root === root) root.dataset.phase = 'done'; }, ctx.reduce ? 800 : at + 300);
     // 視窗需要捲動時（橫向、小螢幕）：把說明卡與被圈的格子都捲進可見範圍
     const topEdge = Math.min(top, tp.y) - 12; if (dlg.scrollHeight > dlg.clientHeight) dlg.scrollTop = Math.max(0, topEdge);
   }

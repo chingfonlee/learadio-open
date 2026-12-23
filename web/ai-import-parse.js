@@ -137,7 +137,7 @@
     out.processedLines = lines.length;
 
     let group = '', inNotes = false;   // inNotes：目前在「Sources／參考／來源」等說明區段內
-    const skip = (line, reason) => out.skipped.push({ line: showLine(line), reason });
+    const skip = (line, reason, code, params) => out.skipped.push({ line: showLine(line), reason, code, params });
 
     for (const rawLine of lines) {
       let line = stripCtl(rawLine.length > LINE_MAX ? rawLine.slice(0, LINE_MAX) : rawLine).trim();
@@ -151,7 +151,7 @@
       const probe = labelProbe(line);
       if (original[0] === '#') inNotes = STANDALONE_RE.test(probe) || isSourceLine(probe);   // 標題行：來源類標題進入說明區段，其他標題離開
       else if (STANDALONE_RE.test(probe)) inNotes = true;                                    // 獨立一行 `Sources:`／`參考`／`See also`
-      if (isSourceLine(line) || isSourceLine(probe)) { skip(original, SRC_REASON); continue; }   // 來源說明：不匯入
+      if (isSourceLine(line) || isSourceLine(probe)) { skip(original, SRC_REASON, 'source'); continue; }   // 來源說明：不匯入
 
       let name = '', url = '', hasSep = true;
       const md = line.indexOf('](') >= 0 ? line.match(MD_RE) : null;   // 沒有 `](` 就不可能是連結，省下對大量 [ 的掃描
@@ -161,34 +161,34 @@
         if (!name.trim() || GENERIC_LINK.test(cleanName(name))) { const pre = line.slice(0, md.index); if (!name.trim() || cleanName(pre)) name = pre; }   // [網址](網址)、[Listen](網址) 的情況，改取連結前文字
       } else {
         const m = line.match(URL_RE);
-        if (!m) { skip(original, '找不到 https:// 網址'); continue; }
+        if (!m) { skip(original, '找不到 https:// 網址', 'noUrl'); continue; }
         url = m[0];
         const before = line.slice(0, m.index);
         const sep = before.search(/[|｜]/);
         hasSep = sep >= 0;
         name = hasSep ? before.slice(0, sep) : before;
       }
-      if (url.length > URL_MAX) { skip(original, '網址太長'); continue; }
+      if (url.length > URL_MAX) { skip(original, '網址太長', 'urlTooLong'); continue; }
       url = trimUrl(url);
       name = cleanName(name.length > 1000 ? name.slice(0, 1000) : name);   // 名稱最後只留 80 字，先截短可避免超長空白或符號串造成的正規式退化
       if (inNotes) {   // 說明區段：沒有名稱的網址（純網址、項目符號網址、名稱只是網域的連結）與無 | 的行都是說明；遇到有名稱的電台行即離開區段
         const bare = !name || (md && /^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/.test(name));
-        if (bare || (!md && !hasSep)) { skip(original, SRC_REASON); continue; }
+        if (bare || (!md && !hasSep)) { skip(original, SRC_REASON, 'source'); continue; }
         inNotes = false;
       }
-      if (!md && !hasSep && (Array.from(name).length > NOTE_NAME_MAX || SENTENCE_RE.test(name))) { skip(original, NOTE_REASON); continue; }   // 無分隔符的長句或含句號：當說明文字
+      if (!md && !hasSep && (Array.from(name).length > NOTE_NAME_MAX || SENTENCE_RE.test(name))) { skip(original, NOTE_REASON, 'note'); continue; }   // 無分隔符的長句或含句號：當說明文字
 
       const bad = validateUrl(url);
-      if (bad) { skip(original, (bad.label || bad.msg || '網址不合規')); continue; }
+      if (bad) { skip(original, (bad.label || bad.msg || '網址不合規'), 'url', { label: bad.label || bad.msg || '網址不合規' }); continue; }
       let host = '', U;
-      try { U = new URL(url); host = U.hostname; } catch (e) { skip(original, '網址格式不正確'); continue; }
-      if (U.username || U.password) { skip(original, '網址含帳號密碼'); continue; }
-      if (isPrivateHost(host)) { skip(original, '內網、本機或純 IP 位址不接受'); continue; }
+      try { U = new URL(url); host = U.hostname; } catch (e) { skip(original, '網址格式不正確', 'urlFormat'); continue; }
+      if (U.username || U.password) { skip(original, '網址含帳號密碼', 'urlCredentials'); continue; }
+      if (isPrivateHost(host)) { skip(original, '內網、本機或純 IP 位址不接受', 'urlPrivate'); continue; }
       const key = normUrl(url);
-      if (existing.has(key)) { skip(original, EXIST_REASON); continue; }
-      if (seen.has(key)) { skip(original, DUP_REASON); continue; }
+      if (existing.has(key)) { skip(original, EXIST_REASON, 'dupExisting'); continue; }
+      if (seen.has(key)) { skip(original, DUP_REASON, 'dupBatch'); continue; }
       const isFree = free.has(key);
-      if (!isFree && fresh >= max) { out.truncated = true; skip(original, '超過單次上限 ' + max + ' 筆'); continue; }
+      if (!isFree && fresh >= max) { out.truncated = true; skip(original, '超過單次上限 ' + max + ' 筆', 'overLimit', { max }); continue; }
       seen.add(key); if (!isFree) fresh++;
 
       const st = { name: clip(name, NAME_MAX), url };
