@@ -80,3 +80,5 @@ wrangler deploy
 留言存入 Cloudflare D1，每日自動清除超過一年的留言。
 
 文件裡提到的舊 commit、PR 與 Actions 編號，來自公開前的開發倉庫，這裡查不到；`HANDOFF` 等內部交接文件也沒有收錄。
+
+維護與開發規則見 [`docs/MAINTAINING.md`](docs/MAINTAINING.md)。
