@@ -55,7 +55,7 @@
 4. **TTL** 設到期日（建議一年後，到期前再換新的）；Client IP 不限制（GitHub 執行器的 IP 不固定）。
 5. **Continue to summary** → **Create Token** → 複製 token（只顯示這一次；不要貼到聊天、文件或任何檔案）。
 6. 找 Account ID：儀表板 **Workers & Pages** 首頁右側，或 `licf.dev` 網域概觀頁右下 **API** 區塊。
-7. GitHub `chingfonlee/learadio-pwa` → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**，建兩個：`CLOUDFLARE_API_TOKEN`（貼 token）、`CLOUDFLARE_ACCOUNT_ID`（貼 Account ID）。
+7. GitHub `chingfonlee/learadio-open` → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**，建兩個：`CLOUDFLARE_API_TOKEN`（貼 token）、`CLOUDFLARE_ACCOUNT_ID`（貼 Account ID）。
 8. 完成後告訴 Claude「token 設好了」即可，不用貼任何值。
 - 第一次部署若因權限不足失敗，Claude 會依錯誤訊息說明缺哪個權限，再由站長到 API Tokens 編輯這個 token。
 - token 外洩或不用了：在 API Tokens 頁按 **Roll**（換新值）或 **Delete**，並更新 GitHub Secret。
