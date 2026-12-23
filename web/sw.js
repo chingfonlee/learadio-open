@@ -1,6 +1,6 @@
 // 只快取 App 外殼；串流（跨網域）一律不攔截，避免干擾播放。
 // 外殼檔在安裝時整組預快取（略過瀏覽器 HTTP 快取，確保是新檔），之後快取優先，版本號遞增才會換整組。
-const CACHE = 'learadio-shell-v205';
+const CACHE = 'learadio-shell-v206';
 const SHELL = ['./', 'index.html', 'styles.css', 'i18n.js', 'app.js', 'tour.js', 'ai-import-data.js', 'ai-import-parse.js', 'manifest.webmanifest',
   'fonts/nunito-800-learadio.woff2', 'fonts/nunito-400-latin.woff2', 'fonts/nunito-700-latin.woff2', 'fonts/nunito-latin-ext.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

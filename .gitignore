@@ -1,0 +1,15 @@
+# Cloudflare / Node
+.wrangler/
+node_modules/
+.dev.vars
+.env*
+
+# 系統與編輯器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 測試截圖（證據用，不入庫）
+tools/tests/ai-import/screenshots/
+prototypes/visual-annotation/evidence/

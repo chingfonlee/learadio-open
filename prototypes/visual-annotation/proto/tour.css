@@ -1,0 +1,65 @@
+/* 導覽原型樣式：只用站內既有變數（--accent --surface --fg --dim --line --sh-s --on-accent），四套配色與明暗自動跟隨。 */
+.lrt-root{position:fixed;inset:0;z-index:50;pointer-events:none;color:var(--fg);-webkit-text-size-adjust:100%}
+.lrt-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.lrt-wash{position:absolute;inset:0;background:rgba(40,28,18,.34)}
+.lrt-line,.lrt-line2{fill:none;stroke:var(--accent);stroke-linecap:round;stroke-linejoin:round}
+.lrt-line{stroke-width:2.3}
+.lrt-line2{stroke-width:1.3;opacity:.45}
+.lrt-ring{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lrt-ring.w{stroke:#fff;stroke-width:2.4}
+.lrt-line.w{stroke:#fff}
+.lrt-note,.lrt-card{position:absolute;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-s);font-size:16px;line-height:1.3}
+.lrt-note{padding:6px 11px 7px;border-radius:14px;width:max-content;max-width:100%;line-height:1.22}
+.lrt-note b,.lrt-cell b,.lrt-row b{display:block;font-size:16px;font-weight:700;color:var(--fg)}
+.lrt-note span,.lrt-cell span,.lrt-row span{display:block;font-size:14px;color:var(--dim)}
+.lrt-note.one{display:flex;align-items:baseline;gap:8px;padding:7px 12px}
+.lrt-note.one b,.lrt-note.one span{display:inline}
+.lrt-note.a{rotate:var(--rot,0deg)}
+.lrt-card{border-radius:20px;padding:14px 16px 16px}
+.lrt-cardhead{font-size:13px;color:var(--dim);letter-spacing:.06em;margin:0 0 8px}
+.lrt-row{display:flex;gap:12px;align-items:flex-start;padding:6px 0}
+.lrt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.lrt-cell{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.lrt-cell svg{flex:none;color:var(--accent);margin-top:1px}
+.lrt-badge{font-style:normal;position:absolute;box-sizing:border-box;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface);color:var(--accent);border:1.5px solid rgba(255,255,255,.9);box-shadow:var(--sh-s)}
+.lrt-row .lrt-badge{position:static;flex:none;margin-top:2px;background:var(--accent);color:var(--on-accent);border:0;box-shadow:none}
+.lrt-cell span,.lrt-row span,.lrt-note span{text-wrap:balance}
+.lrt-row{padding:4px 0}
+.lrt-foot{position:absolute;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.lrt-foot.col{flex-direction:column;align-items:flex-end;gap:8px}
+.lrt-foot.col .lrt-hint{max-width:140px;text-align:right}
+.lrt-hint{font-size:13px;color:var(--dim)}
+.lrt-root.dark-scrim .lrt-hint{color:#f3ece4}
+.lrt-ok{pointer-events:auto;height:44px;padding:0 24px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;font-family:inherit;box-shadow:var(--sh-s)}
+.lrt-ok:active{transform:scale(.97)}
+.lrt-restart{display:block;margin:10px auto 0}
+
+/* 第二段：AI 搜尋三步驟、手動新增（同為手繪便條語言） */
+.lrt-guide{padding:12px 16px 12px;border-radius:16px;line-height:1.3}
+.lrt-guide h3{display:inline-block;margin:0 0 6px;font-size:18px;font-weight:700;color:var(--fg)}
+.lrt-guide ol{list-style:none;margin:6px 0 0;padding:0}
+.lrt-guide li{display:flex;align-items:center;gap:10px;padding:3px 0;font-size:15px;color:var(--fg)}
+.lrt-guide .n{font-style:normal;flex:none;width:26px;height:26px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--accent)}
+.lrt-guide .body{margin:2px 0 0;font-size:15px;color:var(--fg)}
+.lrt-guide .tip,.lrt-guide .where{margin:6px 0 0;font-size:13px;color:var(--dim)}
+.lrt-guide .where{margin-top:4px}
+.lrt-guide.compact{padding:7px 14px 8px}
+.lrt-guide.compact h3{font-size:16px;margin-bottom:0;line-height:1.2}
+.lrt-guide.compact li{font-size:14px;padding:0;gap:8px}
+.lrt-guide.compact .n{width:23px;height:23px;font-size:13px}
+.lrt-guide.compact .body{font-size:14px}
+.lrt-guide.compact .tip{margin-top:2px}.lrt-guide.compact ol{margin-top:3px}
+.lrt-restart{margin:12px auto 0;display:block}
+
+/* 疊層順序：暗幕（最底）→ 手繪線條 → 便條／卡片／按鈕列（最上），線條不再被暗幕壓暗 */
+.lrt-wash{z-index:0}
+.lrt-svg{z-index:1}
+.lrt-note,.lrt-card,.lrt-badge,.lrt-foot{z-index:2}
+.lrt-cardsvg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+
+/* 設定視窗內的 AI 搜尋提示 */
+.lrt-sh{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.lrt-sh .lrt-svg{z-index:1}
+.lrt-shfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.lrt-shfoot .tip{margin:0}
+.lrt-shfoot .lrt-ok{height:44px;padding:0 18px;font-size:16px;flex:none}

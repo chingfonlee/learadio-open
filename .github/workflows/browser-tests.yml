@@ -1,0 +1,126 @@
+# CI 第二步：瀏覽器測試（只在 PR 與手動觸發時跑；不需要任何金鑰、不部署）。計畫見 docs/CICD-PLAN.md。
+# 十九組平行執行：AI 匯入完整（含 check-layout）、導覽標註、留言額度、多國語言備援與語言切換（需讀基準 commit，故 fetch-depth: 0）、假語言、英文畫面文字、狀態列文字、管理文字、匯入匯出文字、試聽與 AI 文字、導覽文字、主題切換、行為（播放與定時／複製、圖示與匯入）、分類（匯入與順序／電台管理收合／編輯電台）、捷克語畫面文字。
+# 環境：Ubuntu＋系統內建 Google Chrome＋暫存目錄的 playwright-core＋Noto CJK 字型（讓中文以真實字寬排版）。
+# 測試只連 127.0.0.1、只用合成資料；唯一的對外網路是 apt 安裝字型與 npm 安裝 playwright-core。
+name: Browser tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: AI 匯入完整測試（含版面）
+            run: node .claude/skills/radio-ai-import-test/run-all.mjs
+            fetch-depth: 1
+          - name: 導覽標註
+            run: node .claude/skills/visual-annotation/run-all.mjs
+            fetch-depth: 1
+          - name: 留言額度
+            run: node tools/tests/feedback/limit.test.mjs
+            fetch-depth: 1
+          - name: 多國語言備援
+            run: node tools/tests/i18n/fallback.test.mjs
+            fetch-depth: 0
+          - name: 多國語言假語言
+            run: node tools/tests/i18n/pseudo-locale.test.mjs
+            fetch-depth: 1
+          - name: 多國語言切換
+            run: node tools/tests/i18n/lang-switch.test.mjs
+            fetch-depth: 0
+          - name: 英文畫面文字
+            run: node tools/tests/i18n/en-text.test.mjs
+            fetch-depth: 1
+          - name: 狀態列文字
+            run: node tools/tests/i18n/status-text.test.mjs
+            fetch-depth: 1
+          - name: 管理文字
+            run: node tools/tests/i18n/manage-text.test.mjs
+            fetch-depth: 1
+          - name: 匯入匯出文字
+            run: node tools/tests/i18n/import-text.test.mjs
+            fetch-depth: 1
+          - name: 試聽與 AI 文字
+            run: node tools/tests/i18n/preview-ai-text.test.mjs
+            fetch-depth: 1
+          - name: 導覽文字
+            run: node tools/tests/i18n/tour-text.test.mjs
+            fetch-depth: 1
+          - name: 主題切換
+            run: node tools/tests/i18n/theme.test.mjs
+            fetch-depth: 1
+          - name: 行為：播放與定時
+            run: node .claude/skills/behavior-check/run-all.mjs --group playback
+            fetch-depth: 1
+          - name: 行為：複製、圖示與匯入
+            run: node .claude/skills/behavior-check/run-all.mjs --group content
+            fetch-depth: 1
+          - name: 分類：匯入與順序
+            run: node tools/tests/category/category.test.mjs
+            fetch-depth: 1
+          - name: 分類：電台管理收合
+            run: node tools/tests/category/manage-accordion.test.mjs
+            fetch-depth: 1
+          - name: 分類：編輯電台
+            run: node tools/tests/category/station-edit.test.mjs
+            fetch-depth: 1
+          - name: 捷克語畫面文字
+            run: node tools/tests/i18n/cs-text.test.mjs
+            fetch-depth: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: ${{ matrix.fetch-depth }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: 安裝中文字型
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
+          fc-list :lang=zh family | head -3
+
+      - name: 準備 playwright-core 與 Chrome
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          cd "$RUNNER_TEMP/pw"
+          echo '{"name":"lr-ci-pw","private":true}' > package.json
+          npm install playwright-core --no-audit --no-fund --silent
+          echo "LR_PW_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+          echo "LR_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          node -e "console.log('playwright-core', require('$RUNNER_TEMP/pw/node_modules/playwright-core/package.json').version)"
+          google-chrome --version
+
+      - name: 印出無 locale 時 Chrome 的 navigator.languages（只印不判斷；測試各自指定 locale）
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          node -e "const {chromium}=require(process.env.LR_PW_DIR+'/node_modules/playwright-core');(async()=>{const b=await chromium.launch({executablePath:process.env.LR_CHROME,headless:true});const p=await (await b.newContext()).newPage();console.log('navigator.languages', JSON.stringify(await p.evaluate(()=>navigator.languages)));await b.close();process.exit(0);})().catch(e=>{console.log('略過：',e.message);process.exit(0);})"
+
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}
+
+      - name: 失敗時上傳截圖
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots-${{ strategy.job-index }}
+          path: tools/tests/ai-import/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

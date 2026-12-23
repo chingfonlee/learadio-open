@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>導覽標註原型比較</title>
+<style>
+:root{--bg:#f6f1e9;--fg:#3d352f;--dim:#6e665f;--line:rgba(90,70,50,.18);--accent:#a15c3e}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1713;--fg:#efe7de;--dim:#a89d92;--line:rgba(255,255,255,.14);--accent:#d9936f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--dim);font-size:14px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px}
+.bar button,.bar select{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--fg);font:inherit}
+.bar button.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
+.cols{display:flex;gap:20px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+.col{flex:none}
+.col h2{font-size:17px;margin:0 0 2px}
+.col p{margin:0 0 8px;color:var(--dim);font-size:13px;max-width:360px;min-height:3.4em}
+.frame{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#fff}
+iframe{display:block;border:0}
+</style>
+</head>
+<body>
+<h1>導覽標註：方案 A 完整流程</h1>
+<p class="sub">已選定方案 A，已整合進 web/（tour.js）。第 1 頁：右上四顆按鈕；第 2 頁：AI 搜尋三步驟；第 3 頁：手動新增（第 2、3 頁給「清單是空的」新使用者）；最後一欄是老使用者第一次打開設定時看到的 AI 搜尋提示。載入的是尚未修改的 web/。按「重播」重看；iframe 內可直接操作。降低動態效果請用作業系統設定。</p>
+<div class="bar">
+  <button class="primary" id="replay">重播三個</button>
+  <label>尺寸 <select id="size">
+    <option value="375x667">375 × 667</option><option value="390x844" selected>390 × 844</option><option value="430x932">430 × 932</option>
+    <option value="844x390">844 × 390（橫向）</option><option value="768x1024">768 × 1024（平板）</option><option value="1440x900">1440 × 900（桌面）</option>
+  </select></label>
+  <label>外觀 <select id="theme"><option value="">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
+  <label>配色 <select id="pal"><option value="a">a 暖紙奶茶</option><option value="b">b 海鹽灰藍</option><option value="c">c 薄荷森林</option><option value="d">d 暮色薰衣草</option></select></label>
+</div>
+<div class="cols" id="cols"></div>
+<script>
+var V=[['a','方案 A · 第 1 頁','右上四顆按鈕：便條＋彎曲手繪箭頭＋筆圈。','force'],['a','第 2 頁 · AI 搜尋','三步驟（手繪數字圈）＋類別提醒；指向 AI 搜尋按鈕。','force,2'],['a','第 3 頁 · 手動新增','輸入電台名稱和網址；指向手動新增按鈕。','force,3'],['a','設定導覽（第一次進設定）','6 頁逐項說明：顯示分類、電台管理、加入主畫面、AI 搜尋、重設、清單備份。','hint']];
+var cols=document.getElementById('cols');
+function build(){
+  cols.innerHTML='';var sz=document.getElementById('size').value.split('x'),w=+sz[0],h=+sz[1],avail=innerWidth-40,k=Math.min(1,(avail>900?(avail/3-20):avail-8)/w);
+  if(innerWidth>1000)k=Math.min(1,((innerWidth-40-40)/3)/w);
+  V.forEach(function(v){
+    var c=document.createElement('div');c.className='col';c.innerHTML='<h2>'+v[1]+'</h2><p>'+v[2]+'</p>';
+    var fr=document.createElement('div');fr.className='frame';fr.style.width=(w*k)+'px';fr.style.height=(h*k)+'px';
+    var f=document.createElement('iframe');f.width=w;f.height=h;f.style.transform='scale('+k+')';f.style.transformOrigin='0 0';f.dataset.v=v[0];f.dataset.x=v[3];
+    fr.appendChild(f);c.appendChild(fr);cols.appendChild(c);
+  });
+  load();
+}
+function load(){
+  var th=document.getElementById('theme').value,pal=document.getElementById('pal').value;
+  /* 展示頁與 iframe 同源，直接寫入合成設定（只在這個預覽伺服器的來源，不碰任何真實資料） */
+  try{localStorage.setItem('lr.migratedB','1');localStorage.setItem('lr.stations','[]');localStorage.setItem('lr.tourDone','1');localStorage.removeItem('lr.aiTipDone');localStorage.removeItem('lr.settingsTipDone');localStorage.setItem('lr.palette',JSON.stringify(pal));if(th)localStorage.setItem('lr.theme',JSON.stringify(th));else localStorage.removeItem('lr.theme');}catch(e){}
+  document.querySelectorAll('iframe').forEach(function(f){f.src='/?tour='+f.dataset.x+'&_='+Date.now();});
+}
+document.getElementById('replay').onclick=load;
+['size'].forEach(function(i){document.getElementById(i).onchange=build});
+['theme','pal'].forEach(function(i){document.getElementById(i).onchange=load});
+addEventListener('resize',function(){clearTimeout(window.__t);window.__t=setTimeout(build,150)});
+build();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[
+  { "file": "web/app.js", "text": "手動播放", "context": "reason === '手動播放'", "count": 1, "why": "J5：connectAndPlay 的原因內部碼，只用於判斷與 log()" },
+  { "file": "web/app.js", "text": "回前景", "context": "reason === '回前景'", "count": 1, "why": "J5：同上" },
+  { "file": "web/app.js", "text": "網路恢復", "context": "reason === '網路恢復'", "count": 1, "why": "J5：同上" },
+  { "file": "web/app.js", "text": "在線", "context": "網路: ${navigator.onLine ? '在線' : '離線'}", "count": 1, "why": "J10：「記錄」頁即時診斷，只給站長看" },
+  { "file": "web/app.js", "text": "離線", "context": "網路: ${navigator.onLine ? '在線' : '離線'}", "count": 1, "why": "J10：同上" },
+  { "file": "web/app.js", "text": "（hls.js 運作中）", "context": "引擎: ${engine}${hls ? '（hls.js 運作中）' : ''}", "count": 1, "why": "J10：同上" },
+
+  { "file": "web/ai-import-parse.js", "text": "網址格式不正確", "context": "return { label: '網址格式不正確', msg: '網址格式不正確' }", "count": 2, "why": "defaultValidateUrl：只有 Node 測試會用到，app.js 一律傳入 validateStreamUrl" },
+  { "file": "web/ai-import-parse.js", "text": "網址不是 https://", "context": "return { label: '網址不是 https://', msg: '只支援 https:// 網址' }", "count": 1, "why": "defaultValidateUrl：同上" },
+  { "file": "web/ai-import-parse.js", "text": "只支援 https:// 網址", "context": "return { label: '網址不是 https://', msg: '只支援 https:// 網址' }", "count": 1, "why": "defaultValidateUrl：同上" },
+  { "file": "web/ai-import-parse.js", "text": "來源說明", "context": "const SRC_REASON = '來源說明'", "count": 1, "why": "J8：reason 保留中文，顯示走 code" },
+  { "file": "web/ai-import-parse.js", "text": "說明文字", "context": "NOTE_REASON = '說明文字';", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "網址重複（同批已出現）", "context": "const DUP_REASON = '網址重複（同批已出現）'", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "網址重複（已在清單中）", "context": "EXIST_REASON = '網址重複（已在清單中）';", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "找不到 https:// 網址", "context": "skip(original, '找不到 https:// 網址', 'noUrl')", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "網址太長", "context": "skip(original, '網址太長', 'urlTooLong')", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "網址不合規", "context": "skip(original, (bad.label || bad.msg || '網址不合規'), 'url', { label: bad.label || bad.msg || '網址不合規' })", "count": 2, "why": "J8：驗證函式沒給 label 時的後備；validateStreamUrl 一定有 label" },
+  { "file": "web/ai-import-parse.js", "text": "網址格式不正確", "context": "skip(original, '網址格式不正確', 'urlFormat')", "count": 1, "why": "J8：reason 保留中文，顯示走 code" },
+  { "file": "web/ai-import-parse.js", "text": "網址含帳號密碼", "context": "skip(original, '網址含帳號密碼', 'urlCredentials')", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "內網、本機或純 IP 位址不接受", "context": "skip(original, '內網、本機或純 IP 位址不接受', 'urlPrivate')", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": "超過單次上限 ", "context": "skip(original, '超過單次上限 ' + max + ' 筆', 'overLimit', { max })", "count": 1, "why": "J8：同上" },
+  { "file": "web/ai-import-parse.js", "text": " 筆", "context": "skip(original, '超過單次上限 ' + max + ' 筆', 'overLimit', { max })", "count": 1, "why": "J8：同上" },
+
+  { "file": "web/ai-import-data.js", "text": "不限", "context": "{ en: '', native: '不限' }", "count": 1, "why": "資料檔的值；app.js 顯示時改用 t('aiImport.lang.any')（data.test.mjs 斷言此值）" }
+]

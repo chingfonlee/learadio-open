@@ -77,7 +77,7 @@ const IDLE_LIMIT_MS = 360 * 60 * 1000;
 const STALL_LIMIT_MS = 15000;
 
 /* 版本號：每次改 web/ 要與 sw.js 的 CACHE 一起遞增（版權說明顯示、留言記錄都用這個） */
-const APP_VERSION = 'v205';
+const APP_VERSION = 'v206';
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 const store = {

@@ -1,0 +1,54 @@
+# CI 第一步：快速檢查（不需要瀏覽器、不需要任何金鑰、不部署）。計畫見 docs/CICD-PLAN.md。
+# 本機重跑：依下方 steps 逐條執行（皆為 node／git 指令，Git Bash 可直接跑）。
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: 快速檢查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # i18n-check 要讀基準版本 7db7f16 的檔案
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: JS 語法檢查（node --check）
+        run: |
+          for f in web/*.js worker.js; do
+            echo "node --check $f"
+            node --check "$f"
+          done
+
+      - name: 部署前檢查（tools/check.mjs）
+        run: node tools/check.mjs
+
+      - name: 倉庫內沒有 CRLF 換行
+        run: |
+          crlf=$(git ls-files --eol | awk '$1 ~ /crlf/' || true)
+          if [ -n "$crlf" ]; then echo "以下檔案在倉庫內是 CRLF："; echo "$crlf"; exit 1; fi
+          echo "OK"
+
+      - name: AI 匯入純 Node 測試（--node-only）
+        run: node .claude/skills/radio-ai-import-test/run-all.mjs --node-only
+
+      - name: 多國語言化檢查（tools/i18n-check.mjs）
+        run: node tools/i18n-check.mjs --strict
+
+      - name: 多國語言化檢查的突變測試
+        run: node tools/tests/i18n/check.test.mjs

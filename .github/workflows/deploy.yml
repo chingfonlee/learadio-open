@@ -1,0 +1,63 @@
+# CI／CD 第四步：手動觸發的正式部署（只在站長說「部署」時執行）。計畫見 docs/CICD-PLAN.md。
+# 只能從 main 執行，且要在輸入欄打 deploy 才會部署；部署後自動檢查正式網址（tools/check-live.mjs）。
+# 出問題時回復：Cloudflare 儀表板 Workers → learadio → Deployments，或本機 npx wrangler rollback。
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '確認部署到正式站：請輸入 deploy'
+        required: true
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 部署到正式站
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 確認輸入與分支
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "deploy" ]; then echo "沒有輸入 deploy，不部署"; exit 1; fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then echo "只能從 main 部署（目前 ${GITHUB_REF}）"; exit 1; fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: 快速檢查
+        run: |
+          for f in web/*.js worker.js; do node --check "$f"; done
+          node tools/check.mjs
+          node .claude/skills/radio-ai-import-test/run-all.mjs --node-only
+
+      - name: 部署（wrangler deploy）
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.168.0 deploy --message "deploy ${GITHUB_SHA::7}"
+
+      - name: 部署後檢查正式網址
+        run: node tools/check-live.mjs
+
+      - name: 摘要
+        if: always()
+        run: |
+          v=$(grep -aoE "const APP_VERSION = 'v[0-9]+'" web/app.js | grep -oE 'v[0-9]+')
+          {
+            echo "### 部署 ${v}（commit \`${GITHUB_SHA::7}\`）"
+            echo "- 結果：${{ job.status }}"
+            echo "- iPhone 要完全關閉 App 再開才會換成新版。"
+          } >> "$GITHUB_STEP_SUMMARY"

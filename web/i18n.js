@@ -1028,7 +1028,7 @@
       "tab.hint": "Přejetím doleva stanici odeberete, doprava přesunete; dlouhým stisknutím a tažením změníte pořadí",
       "empty.title": "Zatím žádné stanice",
       "empty.lead.html": "LeaRadio je přehrávač; stanice si přidáváte sami. K přidání stanice potřebujete URL streamu začínající <code>https://</code>. Můžete také importovat seznam, který jste dříve zálohovali.",
-      "empty.standalone": "LeaRadio otevřené z plochy má data oddělená od Safari, takže se nic nepřenese automaticky. Pokud jste si seznam vytvořili v Safari, nejprve ho tam exportujte v Nastavení a pak se vraťte a použijte „Importovat“.",
+      "empty.standalone": "LeaRadio otevřené z plochy má data oddělená od Safari, takže se nic nepřenese automaticky. Pokud jste si seznam vytvořili v Safari, nejprve ho tam exportujte v nastavení aplikace a pak se vraťte a použijte „Importovat“.",
       "aiImport.search": "Hledat s AI",
       "empty.importList": "Importovat",
       "empty.add": "Přidat ručně",
