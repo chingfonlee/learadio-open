@@ -1,5 +1,5 @@
 /* 首次導覽：右上四顆按鈕（手繪便條）→ AI 搜尋三步驟 → 手動新增；已有電台的老使用者只看第 1 頁，AI 搜尋教學等第一次進設定才出現。
-   旗標：lr.tourDone（導覽看過，跳過也算）、lr.aiTipDone（導覽第 2 頁 AI 搜尋教學看過）、lr.settingsTipDone（設定導覽 6 頁看完）。
+   旗標：lr.tourDone（導覽看過，跳過也算）、lr.aiTipDone（導覽第 2 頁 AI 搜尋教學看過）、lr.settingsTipDone（設定導覽 7 頁看完）。
    純疊層：全部 position:fixed／設定視窗內的絕對定位，不進文件流，不改任何設定、不碰播放；疊層 pointer-events:none，只有按鈕可點。
    診斷網址（類似 ?advanced=1，不寫旗標）：?tour=force｜replay｜2｜3｜hint，可用逗號組合（例如 ?tour=replay,2）。
    降低動態效果（prefers-reduced-motion）時只淡入，不畫線、不位移。設計與驗收：prototypes/visual-annotation、.claude/skills/visual-annotation。 */
@@ -303,10 +303,11 @@
   stagesImpl.a2b = ctx => guide(ctx, { id: 'a2b', title: t('empty.add'), targetId: 'btnEmptyAdd', side: 'below', where: t('tour.add.where'),
     text: t('tour.add.body') });
 
-  // ================= 設定導覽（第一次進設定，所有人都看；6 頁，每頁圈住一格並用一句話說明）=================
+  // ================= 設定導覽（第一次進設定，所有人都看；7 頁，每頁圈住一格並用一句話說明）=================
   // 做在設定視窗裡（dialog 的子元素），不需要處理最上層（top layer）疊放，舊版 iOS 也能用。
   // 只有最後一頁按「知道了」才算看過（lr.settingsTipDone）；按設定的「關閉」或 Esc 離開則下次進設定從第 1 頁再看。
   const setPages = () => [
+    { id: 'btnLang', title: t('settings.lang.aria'), text: t('settingsTour.lang.body') },
     { id: 'btnGroupPick', title: t('settings.groups'), text: t('settingsTour.groups.body') },
     { id: 'btnManage', title: t('settings.manage'), text: t('settingsTour.manage.body') },
     { id: 'btnInstall', title: t('settings.install'), text: t('settingsTour.install.body') },

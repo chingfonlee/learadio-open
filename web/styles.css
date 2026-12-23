@@ -2,6 +2,8 @@
 @font-face{font-family:"LeaRadio Nunito";src:url(fonts/nunito-400-latin.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"LeaRadio Nunito";src:url(fonts/nunito-700-latin.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"LeaRadio Nunito";src:url(fonts/nunito-800-learadio.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"LeaRadio Nunito";src:url(fonts/nunito-latin-ext.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"LeaRadio Nunito";src:url(fonts/nunito-latin-ext.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* ===== Apple 風格：系統色、分組卡片、半透明材質、iOS 開關 ===== */
 /* 配色：四套整組色彩（淺色／深色各一）。a = 暖紙奶茶（預設，無 data-palette）；b 海鹽灰藍；c 薄荷森林；d 暮色薰衣草 */
 :root{--bg:#f6f1e9;--surface:#fffdf8;--fg:#3d352f;--dim:#6e665f;--line:rgba(90,70,50,.15);--accent:#a15c3e;--accent-weak:rgba(196,112,76,.14);--bad:#cf3027;--ok:#34c759;--star:#ffb800;--material:rgba(250,246,239,.84);--fill:rgba(120,100,80,.10);--hl:#f6e7da;--press:#eee6da;--title:#b8704f;--sh:0 1px 2px rgba(80,50,30,.08),0 4px 10px rgba(80,50,30,.10),0 14px 30px rgba(80,50,30,.12);--sh-s:0 1px 2px rgba(80,50,30,.10),0 3px 8px rgba(80,50,30,.12);--sh-up:0 -6px 22px rgba(80,50,30,.14);}
@@ -109,7 +111,7 @@ li.active .name{color:var(--accent);font-weight:600}
 .swipe-act.hide{background:#6e6e73}
 .swipe-act.move{right:auto;left:0;background:var(--accent)}
 #dlgMove{margin:auto auto calc(env(safe-area-inset-bottom) + 12px);max-height:80vh;overflow:auto}
-#moveList{background:var(--surface);border-radius:14px;overflow:hidden}
+#moveList,#langList{background:var(--surface);border-radius:14px;overflow:hidden}
 .mvopt{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 16px;border:0;background:none;color:var(--fg);font-size:17px;text-align:left;border-top:.5px solid var(--line)}
 .mvopt:first-child{border-top:0}
 .mvopt:active{background:var(--press)}
@@ -226,7 +228,12 @@ pre{background:var(--surface);border-radius:12px;padding:12px;font-size:12px;lin
 /* 管理電台 */
 .hint{margin:0 0 4px;font-size:13px;color:var(--dim)}
 #manageList{max-height:52vh;overflow:auto;margin:0 -4px;padding:0 4px}
-#manageList h3{margin:16px 12px 6px}
+#manageList h3{margin:8px 0 0;font-size:15px;color:var(--fg)}
+#manageList h3 button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;background:none;text-align:left}
+#manageList h3 button::before{content:'';flex:none;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-45deg);transition:transform .2s}
+#manageList h3 button[aria-expanded=true]::before{transform:rotate(45deg)}
+#manageList .mgname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#manageList .mgcount{flex:none;font-size:13px;color:var(--dim)}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;background:var(--surface);
   background-image:linear-gradient(var(--line),var(--line));background-size:calc(100% - 16px) .5px;background-position:right top;background-repeat:no-repeat}
 .mname{flex:1;min-width:0;font-size:16px}
@@ -258,6 +265,9 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
 #aboutBody{flex:1 1 auto;min-height:0;overflow:auto}
 #aboutBody h3{margin:14px 0 4px}
 #aboutBody p{margin:0;font-size:14px;line-height:1.6;color:var(--fg)}
+#dlgLang{width:min(86vw,340px)}
+#dlgLang h2{margin-bottom:14px}
+#langList .mvopt{justify-content:space-between}
 #dlgIntro[open]{display:flex;flex-direction:column;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow:hidden;width:min(90vw,440px)}
 #dlgIntro form{display:flex;flex-direction:column;min-height:0;flex:1}
 #introBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:0;border:0;font-size:14px}
@@ -265,6 +275,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
 #introBody h2{margin:16px 0 6px;font-size:15px;color:var(--fg)}
 #introBody p,#introBody [lang=en]{font-size:14px}
 #introBody .note{font-size:12px}
+html[lang="en"] #introBody p[lang="en"],html[lang="cs"] #introBody p[lang="en"]{display:none}   /* 英文模式：介紹與 FAQ 的英文附註與英文段落重複，隱藏（i18n 階段 2 批 2） */
 /* 設定：即時診斷／事件記錄 左右分頁按鈕（平常收合，點了才展開） */
 #segs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 #segs button{padding:12px;border:0;border-radius:14px;background:var(--accent-weak);color:var(--accent);font-size:16px;font-weight:600}
@@ -306,6 +317,8 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
 .inst-sub{margin:6px 2px 0;font-size:13px;color:var(--dim)}
 .inst-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--accent-weak);color:var(--fg);font-size:14px}
 .inst-note[hidden],#instIOS[hidden],#instOther[hidden]{display:none}
+.inst-note.fail{flex-direction:column;align-items:flex-start}
+.inst-url{max-width:100%;word-break:break-all;-webkit-user-select:text;user-select:text}
 #uninstallHint[hidden]{display:none}
 #uninstallHint{margin:10px 4px 0}
 
@@ -338,9 +351,13 @@ html{scrollbar-gutter:stable}
 
 /* 管理電台清單、選擇顯示的分類：視窗高度不超過可視範圍，清單在中間捲動，「完成」按鈕固定在底部不被裁切 */
 #dlgManage[open],#dlgGroupPick[open]{display:flex;flex-direction:column;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow:hidden}
+/* 電台管理固定上緣：展開分類時視窗只往下長 */
+#dlgManage[open]{margin-top:max(28px,env(safe-area-inset-top));margin-bottom:auto;
+  max-height:calc(100vh - max(28px,env(safe-area-inset-top)) - max(28px,env(safe-area-inset-bottom)));
+  max-height:calc(100dvh - max(28px,env(safe-area-inset-top)) - max(28px,env(safe-area-inset-bottom)))}
 #dlgManage form{display:flex;flex-direction:column;min-height:0;flex:1}
 #manageList,#groupPickList{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
-#dlgManage .hint,#dlgManage h2,#dlgManage .actions,#dlgManage .undo,#dlgGroupPick h2,#dlgGroupPick .hint,#dlgGroupPick .actions,#dlgGroupPick .wide{flex:none}
+#dlgManage .hint,#dlgManage h2,#dlgManage .actions,#dlgManage .undo,#dlgGroupPick h2,#dlgGroupPick .hint,#dlgGroupPick .actions,#dlgGroupPick .undo,#dlgGroupPick .wide{flex:none}
 
 /* ===== SEO 說明區塊（頁尾，首屏外）：安靜小字，只用既有變數；位於 main 底部留白之前，不影響首屏與 #bar ===== */
 .seo{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--dim);overflow-wrap:anywhere;min-width:0}
@@ -443,6 +460,7 @@ html{scrollbar-gutter:stable}
 .empty-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .empty-actions button{min-width:0;padding:13px 10px;border:0;border-radius:12px;font-size:16px;font-weight:600}
 .empty-actions button:active{background:var(--accent);color:var(--on-accent)}   /* 兩顆預設都不亮，按下才亮 */
+.empty-standalone{font-size:13.5px}
 .empty-tip{margin-top:16px;text-align:left}
 .empty-tip summary{cursor:pointer;color:var(--accent);font-size:14px;text-align:center}
 .empty-tip p{margin:10px 0 0;font-size:13.5px}
@@ -457,7 +475,13 @@ html{scrollbar-gutter:stable}
   .cgname .cgtext{font-size:14px;line-height:1.25}
   #groupPickList .mrow{gap:4px;padding:0 8px}
   #groupPickList .mact{gap:6px}
+  #manageList .mrow{gap:4px;padding:0 8px}
+  #manageList .mact{gap:4px}
 }
+/* 電台名稱本身就是「編輯」按鈕：外觀同一般名稱文字，填滿名稱欄與列高；卡片會裁切，焦點框畫在內側 */
+#manageList .medit{align-self:stretch;min-height:44px;padding:0;border:0;background:none;text-align:left}
+#manageList .medit:focus-visible{outline-offset:-2px}
+#manageList .mdel{flex:none;display:flex;align-items:center;justify-content:center;width:32px;min-height:44px;padding:0}
 /* 訊息視窗的立體感：視窗內的項目沿用主畫面的 --surface 底＋--sh-s 陰影 */
 dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog pre,#listText,#resetMenu,#backupMenu,.impopt,.undo{box-shadow:var(--sh-s)}
 /* 列表卡片：電台管理與顯示分類的列表包在卡片裡；移動列表與圖示格子同樣補上陰影 */
@@ -506,3 +530,8 @@ dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog pre,#li
 .lrt-shfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .lrt-shfoot .cnt{font-size:13px;color:var(--dim)}
 .lrt-shfoot .lrt-ok{height:44px;padding:0 18px;font-size:16px;flex:none}
+/* 英文／捷克語介面（i18n 批 4）：字較寬，只用 html[lang="en"]、html[lang="cs"] 微調，中文版面不變 */
+html[lang="en"] .eyebrow,html[lang="cs"] .eyebrow{letter-spacing:0}
+html[lang="en"] .metarow,html[lang="cs"] .metarow{gap:6px}
+html[lang="en"] .tile,html[lang="cs"] .tile{font-size:13.5px}
+@media (max-width:340px){html[lang="en"] .sethead-btns .ghost,html[lang="cs"] .sethead-btns .ghost{padding:9px 6px}}   /* 設定最上排：Settings＋4 顆圖示在 320 寬放得下（只縮左右，列高不變） */

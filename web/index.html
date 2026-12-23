@@ -53,10 +53,10 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       <button type="button" role="menuitem" data-min="90" data-i18n="sleep.min90">90 分鐘</button>
       <button type="button" role="menuitem" id="sleepCustomBtn" data-i18n="sleep.custom">自訂…</button>
       <div id="sleepCustomRow" hidden>
-        <input id="sleepCustom" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="分鐘" enterkeyhint="done" aria-label="自訂分鐘數" data-i18n-attr="placeholder:sleep.custom.placeholder;aria-label:sleep.custom.aria">
+        <input id="sleepCustom" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="分鐘" enterkeyhint="done" aria-label="自訂分鐘數（1 至 720）" data-i18n-attr="placeholder:sleep.custom.placeholder;aria-label:sleep.custom.aria">
         <button type="button" id="sleepCustomOk" aria-label="確定" data-i18n-attr="aria-label:common.ok"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>
       </div>
-      <button type="button" role="menuitem" id="sleepOff" data-min="0" hidden data-i18n="sleep.cancel">取消</button>
+      <button type="button" role="menuitem" id="sleepOff" data-min="0" hidden data-i18n="sleep.cancel">取消定時</button>
     </div>
   </header>
 
@@ -66,13 +66,14 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
     <div class="pane">
       <ul id="tabList" class="list"></ul>
       <p id="paneEmpty" class="empty" hidden></p>
-      <p id="tabHint" class="hint-line" data-i18n="tab.hint">左滑移除電台，右滑移動電台，長按拖曳排序</p>
+      <p id="tabHint" class="hint-line" data-i18n="tab.hint">左滑顯示移除，右滑顯示移動，長按拖曳排序</p>
     </div>
   </div>
 
   <section id="emptyState" class="empty-state" hidden aria-labelledby="emptyTitle">
     <h2 id="emptyTitle" data-i18n="empty.title">還沒有電台</h2>
     <p data-i18n-html="empty.lead.html">LeaRadio 是播放器，電台由你自己加入。新增電台需要 <code>https://</code> 開頭的串流網址；也可以匯入之前備份的清單。</p>
+    <p id="emptyStandalone" class="empty-standalone" hidden data-i18n="empty.standalone">從主畫面開啟的 LeaRadio 與 Safari 的資料各自獨立，不會自動帶過來。若之前在 Safari 建立過清單，請先在 Safari 的設定匯出清單，再回到這裡用「清單匯入」。</p>
     <div class="empty-actions">
       <button type="button" id="btnEmptyAi" class="secondary" data-i18n="aiImport.search">AI 搜尋</button>
       <button type="button" id="btnEmptyImport" class="secondary" data-i18n="empty.importList">清單匯入</button>
@@ -81,7 +82,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
     </div>
     <details class="empty-tip">
       <summary data-i18n="empty.tip.q">怎麼找串流網址？</summary>
-      <p data-i18n-html="empty.tip.a.html">先到你想聽的電台自己的官方網站，找「線上收聽」或「Listen live」頁面；有些電台會直接公布串流網址，也可以向電台詢問。網址要是 <code>https://</code> 開頭；若拿到的是 .pls、.m3u 這類播放清單檔，請打開它，貼上裡面真正的串流網址。</p>
+      <p data-i18n-html="empty.tip.a.html">先到你想聽的電台官網，找「線上收聽」或「Listen live」頁面；有些電台會直接公布串流網址，也可以向電台詢問。網址要是 <code>https://</code> 開頭；若拿到的是 .pls、.m3u 這類播放清單檔，請打開它，貼上裡面真正的串流網址。</p>
     </details>
   </section>
 
@@ -91,18 +92,18 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
     <div id="introBody" class="seo">
     <h1 id="dlgIntroTitle" data-i18n="intro.title">LeaRadio：自己的網路廣播播放器</h1>
     <p data-i18n="intro.lead">LeaRadio 是免費、免安裝的網路廣播播放器（PWA），用手機或電腦的瀏覽器就能使用，不需註冊。它只是播放器，不內建任何電台：電台由你自己新增或匯入，之後可設我的最愛、查看最近播放、使用定時停止，也能加入手機主畫面像 App 一樣開啟。</p>
-    <p lang="en">LeaRadio is a free, install-free web radio player that works in any modern browser, with no sign-up. It is only a player and comes with no stations: you add or import your own, then use favourites, recent plays and a sleep timer, or add it to your home screen.</p>
+    <p lang="en">LeaRadio is a free internet radio player (PWA) that needs no installation or sign-up and works in the browser on your phone or computer. It is only a player with no built-in stations: you add or import your own, then use Favorites, Recent and the sleep timer, or add LeaRadio to your Home Screen.</p>
     <h2 data-i18n="intro.howto">使用方式</h2>
-    <details open><summary data-i18n="faq.add.q">怎麼加入電台？</summary><p data-i18n-html="faq.add.a.html">按畫面上的「＋ 新增電台」，填入名稱與串流網址。串流網址必須以 <code>https://</code> 開頭，而且要是串流本身，不是播放清單檔（.pls、.m3u 等）。可以向電台索取收聽網址，或在電台官網的收聽頁找到它。</p><p lang="en">Tap "+ Add station" and enter a name and a stream URL. The URL must start with https:// and point to the stream itself, not a playlist file.</p></details>
-    <details><summary data-i18n="faq.backup.q">怎麼匯入與匯出清單？</summary><p data-i18n="faq.backup.a">到「設定」的「清單備份」：「匯出清單」會產生一個檔案，內含你的電台、分類、最愛與排序；「匯入清單」可選擇檔案或貼上文字，先預覽，再選「合併」或「取代」，匯入後也能復原一次。檔案只在你的裝置上處理，不會上傳。檔案內含你加入的串流網址，分享前請確認。</p><p lang="en">Settings &gt; List backup. Export creates a file with your stations, categories, favourites and order; import accepts a file or pasted text, shows a preview, lets you merge or replace, and can be undone once. Everything stays on your device.</p></details>
-    <details><summary data-i18n="faq.ai.q">怎麼用 AI 找電台？</summary><p data-i18n="faq.ai.a">到「設定」的「AI 搜尋」：輸入想找的電台，選填語言、地區、類型，複製產生的提示詞貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回來，預覽後匯入。AI 可能給出過期或錯誤的網址，匯入後請自行試聽確認。網站只擋明顯的內網位址與常見內網網域，無法擋解析到內網的網域或轉址，所以預覽的試聽由你自己決定要不要按。整個過程只在你的裝置上處理，不會上傳你輸入的內容。</p><p lang="en">Settings &gt; AI search. Describe the stations you want, optionally pick a language, region and genre, copy the prompt into any AI chat (ChatGPT, Claude, Gemini and so on), then paste its reply back, preview and import. AI may give outdated or wrong URLs, so listen to each station after importing. The site only blocks obvious private addresses and common private domain names; it cannot block domains or redirects that resolve to a private network, so previewing a stream is your choice. Everything is handled on your device; what you type is not uploaded.</p></details>
-    <details><summary data-i18n="faq.settings.q">設定裡各項是做什麼的？</summary><p data-i18n="faq.settings.a">「顯示分類」：決定首頁要顯示哪些分類，也能新增、編輯或刪除分類；關掉的分類，電台不會被刪除。「電台管理」：隱藏不想看的電台、移除不要的電台；隱藏隨時能再打開，移除後也能復原。「加入主畫面」：把 LeaRadio 放到手機主畫面，像 App 一樣開啟。「AI 搜尋」：輸入主題，複製提示詞貼給其他對話 AI，再把結果複製貼上，完成匯入；類別可以自己新增。「重設」：恢復預設排序，或一次清空所有電台與分類；清空前會確認，也能復原。「清單備份」：把電台清單匯出成檔案備份，或從檔案、文字匯入，換手機或重裝時用。第一次打開設定時會有逐項說明，也可以用下方的「重新導覽」再看一次。</p><p lang="en">Settings: Show categories chooses which categories appear on the home screen and lets you add, edit or delete categories (hidden categories keep their stations). Manage stations hides or removes stations; hiding can be undone any time and removals can be undone. Add to home screen puts LeaRadio on your phone like an app. AI search: enter a topic, copy the prompt into any AI chat, then paste the result back to import it; categories can be added. Reset restores the default order or clears all stations and categories (with confirmation, and it can be undone). List backup exports your list to a file, or imports from a file or text, for a new phone or a reinstall. The first time you open Settings there is a short walkthrough; use Restart tour below to see it again.</p></details>
+    <details open><summary data-i18n="faq.add.q">怎麼加入電台？</summary><p data-i18n-html="faq.add.a.html">還沒有電台時按「手動新增」，已有電台時按「＋ 新增電台」，填入名稱與串流網址。串流網址必須以 <code>https://</code> 開頭，而且要是串流本身，不是播放清單檔（.pls、.m3u 等）。可以向電台索取收聽網址，或在電台官網的收聽頁找到它。</p><p lang="en">Tap "Add manually" if your list is empty, or "+ Add station" if you already have stations, then enter a name and a stream URL. The URL must start with https:// and point to the stream itself, not a playlist file.</p></details>
+    <details><summary data-i18n="faq.backup.q">怎麼匯入與匯出清單？</summary><p data-i18n="faq.backup.a">到「設定」的「清單備份」：「匯出清單」會產生一個檔案，內含你的電台、分類、最愛與排序；匯入時選「匯入清單（檔案）」或「貼上文字匯入」，先預覽，再選「合併」或「取代」，匯入後也能復原一次。檔案只在你的裝置上處理，不會上傳。檔案內含你加入的串流網址，分享前請確認。</p><p lang="en">Settings &gt; List backup. Export creates a file with your stations, categories, favorites and order; import accepts a file or pasted text, shows a preview, lets you merge or replace, and can be undone once. Files are processed only on your device and are never uploaded. An exported file contains your stream URLs, so check before sharing it.</p></details>
+    <details><summary data-i18n="faq.ai.q">怎麼用 AI 找電台？</summary><p data-i18n="faq.ai.a">到「設定」的「AI 搜尋」：輸入想找的電台，選填語言、地區、類型，複製產生的提示詞貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回來，預覽後匯入。AI 可能給出過期或錯誤的網址，請試聽確認。AI 匯入不接受 IP 位址網址，以及常見的本機或內網主機名稱；無法擋解析到內網的網域或轉址。按預覽清單裡的 ▶ 會從你的裝置連到該網址，也可以不試聽直接匯入。LeaRadio 只在你的裝置上產生提示詞與解析清單；你貼給 AI 的內容由該 AI 服務處理。</p><p lang="en">Settings &gt; AI search. Describe the stations you want, optionally pick a language, region and genre, copy the prompt into any AI chat (ChatGPT, Claude, Gemini and so on), then paste its reply back, preview and import. AI may give outdated or wrong URLs, so check that the streams play. AI import rejects URLs that use IP addresses or common local or private host names. It cannot block redirects, or domains that resolve to private networks. Tapping ▶ in the preview connects your device to that URL; you can also import without previewing. LeaRadio generates the prompt and processes the list on your device; anything you paste into an AI chat is handled by that service.</p></details>
+    <details><summary data-i18n="faq.settings.q">設定裡各項是做什麼的？</summary><p data-i18n="faq.settings.a">「語言」：點設定上方的地球圖示切換介面語言，切換後會重新載入頁面並停止播放。「顯示分類」：決定首頁要顯示哪些分類，也能新增、編輯或刪除分類；關掉的分類，電台不會被刪除。「電台管理」：點電台名稱即可編輯，也能隱藏或移除電台；隱藏隨時能再打開，移除後可立即復原。「加入主畫面」：把 LeaRadio 放到手機主畫面，像 App 一樣開啟。「AI 搜尋」：輸入主題，複製提示詞貼到 AI 對話中，再把回覆貼回來，預覽後匯入；分類可以自己新增。「重設」：恢復預設排序，或一次清空所有電台與分類；清空前會確認，清空後可復原清單，但無法復原最近播放。「清單備份」：把電台清單匯出成檔案備份，或從檔案、貼上的文字匯入，換手機或重裝時用。第一次打開設定時會有逐項說明；點下方的「重新導覽」可重看功能導覽，下次打開設定時也會再顯示逐項說明。</p><p lang="en">Settings: Language (the globe icon at the top) changes the app language; this reloads the page and stops playback. Show categories chooses which categories appear on the main screen and lets you add, edit or delete categories (turning a category off keeps its stations). Manage stations lets you tap a name to edit it, or hide or remove stations; hidden stations can be shown again any time, and a removal can be undone right away. Add to Home Screen puts LeaRadio on your phone like an app. AI search: enter a topic, copy the prompt into an AI chat, then paste the reply back to preview and import; you can add your own categories. Reset restores the default order or clears all stations and categories (with confirmation; you can restore your list afterwards, but not your recent history). List backup exports your list to a file, or imports from a file or pasted text, for a new phone or a reinstall. The first time you open Settings a step-by-step guide explains each item. Tap "Replay tour" below to replay the feature tour; the settings guide also appears again the next time you open Settings.</p></details>
     <details><summary data-i18n="faq.home.q">怎麼加到手機主畫面？</summary><p data-i18n="faq.home.a">iPhone 在 Safari 點分享按鈕，選「加入主畫面」；Android 在 Chrome 選單選「安裝應用程式」或「加到主畫面」。App 內設定也有教學。</p><p lang="en">On iPhone use Safari Share &gt; Add to Home Screen; on Android use Chrome menu &gt; Install app.</p></details>
     <details><summary data-i18n="faq.silent.q">為什麼有時候電台沒聲音？</summary><p data-i18n="faq.silent.a">串流由各電台或其營運單位提供，可能因維護、換網址或地區限制而中斷。請重新點選、確認網址是否仍有效，持續無聲時可用 App 內的意見回饋通知我們。</p><p lang="en">Streams are provided by the stations and may be interrupted or change address. Retry, check the URL, and use the in-app feedback form if it persists.</p></details>
     <details><summary data-i18n="faq.iosLock.q">iPhone 鎖定畫面暫停後按播放沒反應？</summary><p data-i18n="faq.iosLock.a">這是已知問題：在 iPhone 的鎖定畫面按「暫停」，等幾分鐘後再按「播放」，有時沒有反應，播放器也可能從鎖定畫面消失。原因是 iOS 會凍結沒有聲音輸出的網頁，屬於系統限制，目前沒有解決方案。短時間內暫停通常可以正常恢復；若沒反應，請回到 LeaRadio 重新點選電台播放。如果你知道可行的解法，歡迎透過 App 內「聯絡與留言」告訴我們。</p><p lang="en">Known issue: on iPhone, if you pause from the lock screen and press play a few minutes later, it may not respond and the player can disappear from the lock screen. iOS freezes web pages that are not producing sound, so this is a system limitation with no known fix yet. Short pauses usually resume fine; otherwise return to LeaRadio and select the station again. If you know a workaround, please tell us through Contact in the app.</p></details>
-    <details><summary data-i18n="faq.privacy.q">會收集我的資料嗎？</summary><p data-i18n-html="faq.privacy.a.html">不使用廣告，也不做個人追蹤。電台清單由你自行提供，存在你的裝置上；我的最愛、配色等設定也只存在你的裝置上。本站使用 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計（如瀏覽次數、載入時間、大概的瀏覽器與地區），用來了解網站是否有人使用；來自歐盟的訪客不納入統計。不使用廣告，也不建立個人檔案。你的電台清單與設定仍只存在你的裝置上。只有在你送出意見回饋時，才會保存留言內容與協助排查問題的裝置資訊，詳見<a href="/privacy/">隱私說明</a>。</p><p lang="en">No ads and no tracking of individuals. Your station list and settings stay on your device. Cloudflare Web Analytics provides anonymous page-view and performance statistics (such as page views, load times, and the approximate browser and region) so we can tell whether the site is used at all; visitors from the EU are excluded. It is not used for ads and no personal profile is built. Your station list and settings stay on your device. Only feedback you submit is stored. See the <a href="/privacy/">privacy notice</a>.</p></details>
+    <details><summary data-i18n="faq.privacy.q">會收集我的資料嗎？</summary><p data-i18n-html="faq.privacy.a.html">不使用廣告，不做個人追蹤，也不建立個人檔案。你的電台清單與收聽設定（我的最愛、配色等）儲存在你的裝置上。本站使用 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計（如瀏覽次數、載入時間、大概的瀏覽器與地區），用來了解網站是否有人使用；來自歐盟的訪客不納入統計。只有在你送出意見回饋時，才會保存你的姓名、Email、留言內容，以及協助排查問題的裝置與版本資訊、部分設定和目前電台，詳見<a href="/privacy/">隱私說明</a>。</p><p lang="en">No ads, no tracking of individuals and no personal profiles. Your station list and settings are stored on your device. Cloudflare Web Analytics provides anonymous page-view and performance statistics (such as page views, load times, and the approximate browser and region) so we can tell whether the site is used at all; visitors from the EU are excluded. Only when you send feedback do we keep your name, email and message, along with troubleshooting info about your device and app version, some settings and the current station. See the <a href="/privacy/">privacy notice</a>.</p></details>
     <p class="note" data-i18n="intro.note">LeaRadio 是播放器，不提供、不儲存、不錄製任何電台或廣播內容。電台由使用者自行加入，其名稱、標誌與節目內容之權利屬原權利人所有，本站與任何電台無隸屬、授權或代言關係。權利人如希望調整或移除相關資訊，請透過 App 內的意見回饋表單聯絡，我們會儘速處理。</p>
-    <p class="note" lang="en">LeaRadio is a player. It does not provide, store or record any station or audio content. Stations are added by users; their names, marks and content belong to their respective owners, and LeaRadio is not affiliated with or endorsed by any station. Rights holders may contact us through the in-app feedback form.</p>
+    <p class="note" lang="en">LeaRadio is a player. It does not provide, store or record any station or audio content. Stations are added by users; their names, marks and content belong to their respective owners, and LeaRadio is not affiliated with, licensed by, or endorsed by any station. Rights holders may contact us through the in-app feedback form.</p>
     </div>
     <div class="actions"><button id="btnTourRestart" type="button" class="secondary" data-i18n="settings.restartTour">重新導覽</button><button id="btnIntroClose" value="close" class="textclose" data-i18n="common.close">關閉</button></div>
   </form>
@@ -134,7 +135,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
 
 <dialog id="dlgSettings" aria-labelledby="dlgSettingsTitle">
   <form method="dialog">
-    <div class="sethead"><h2 id="dlgSettingsTitle" data-i18n="settings.title">設定</h2><span class="sethead-btns"><button id="btnContact" type="button" class="ghost" aria-label="聯絡與留言" data-i18n-attr="aria-label:feedback.title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.500h8M8 12.500h5"/></svg></button><button id="btnAbout" type="button" class="ghost" aria-label="版權說明" data-i18n-attr="aria-label:about.title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.800 9.500a3.600 3.600 0 1 0 0 5"/></svg></button><button id="btnIntro" type="button" class="ghost" aria-label="關於 LeaRadio" data-i18n-attr="aria-label:about.intro.aria"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.700 9.600a2.400 2.400 0 1 1 3.500 2.100c-.8.4-1.200.9-1.200 1.800"/><path d="M12 16.600h.01"/></svg></button></span></div>
+    <div class="sethead"><h2 id="dlgSettingsTitle" data-i18n="settings.title">設定</h2><span class="sethead-btns"><button id="btnLang" type="button" class="ghost" aria-label="語言" data-i18n-attr="aria-label:settings.lang.aria"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.500 2.700 3.700 5.700 3.700 9s-1.200 6.300-3.700 9c-2.500-2.700-3.700-5.700-3.700-9s1.200-6.300 3.700-9z"/></svg></button><button id="btnContact" type="button" class="ghost" aria-label="聯絡與留言" data-i18n-attr="aria-label:feedback.title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.500h8M8 12.500h5"/></svg></button><button id="btnAbout" type="button" class="ghost" aria-label="版權說明" data-i18n-attr="aria-label:about.title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.800 9.500a3.600 3.600 0 1 0 0 5"/></svg></button><button id="btnIntro" type="button" class="ghost" aria-label="關於 LeaRadio" data-i18n-attr="aria-label:about.intro.aria"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.700 9.600a2.400 2.400 0 1 1 3.500 2.100c-.8.4-1.200.9-1.200 1.800"/><path d="M12 16.600h.01"/></svg></button></span></div>
     <div id="palettes" role="radiogroup" aria-label="配色" data-i18n-attr="aria-label:settings.palette.aria">
       <button type="button" role="radio" data-p="a" aria-checked="false" style="--c1:#f6f1e9;--c2:#c4704c"><span class="sw"></span><span data-i18n="settings.palette.name.a">暖紙奶茶</span></button>
       <button type="button" role="radio" data-p="b" aria-checked="false" style="--c1:#eef3f5;--c2:#4f8fa1"><span class="sw"></span><span data-i18n="settings.palette.name.b">海鹽灰藍</span></button>
@@ -168,9 +169,9 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
     <div id="backupMenu" hidden>
       <button id="btnExport" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span data-i18n="backup.export">匯出清單</span></button>
       <button id="btnImportFile" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg><span data-i18n="backup.importFile">匯入清單（檔案）</span></button>
-      <button id="btnCopyList" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg><span data-i18n="backup.copyList">複製文字用來匯入清單</span></button>
+      <button id="btnCopyList" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg><span data-i18n="backup.copyList">複製清單文字</span></button>
       <button id="btnImportText" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span data-i18n="backup.importText">貼上文字匯入</span></button>
-      <button id="btnImportUndo" type="button" class="rrow" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span data-i18n="backup.undoImport">復原上次匯入</span></button>
+      <button id="btnImportUndo" type="button" class="rrow" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span data-i18n="backup.undoImport">復原上次匯入或清空</span></button>
     </div>
     <p id="uninstallHint" class="inst-sub" hidden data-i18n="settings.uninstallHint">已安裝為應用程式。要移除時，點視窗右上角「⋮」→「解除安裝 LeaRadio」，或到系統的「應用程式」清單解除安裝。</p>
     <div id="segs" role="tablist" hidden>
@@ -200,7 +201,8 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       </div>
     </div>
     <div id="ctDone" hidden>
-      <p class="hint"><span data-i18n="feedback.done.before">已收到你的留言，編號</span> <b id="ctNo"></b><span data-i18n="feedback.done.after">。謝謝你！</span></p>
+      <p id="ctDoneNum" class="hint"><span data-i18n="feedback.done.before">已收到你的留言，編號</span> <b id="ctNo"></b><span data-i18n="feedback.done.after">。謝謝你！</span></p>
+      <p id="ctDonePlain" class="hint" data-i18n="feedback.done.noNumber" hidden>已收到你的留言。謝謝你！</p>
       <div class="actions"><button type="button" id="btnCtDone" class="primary" data-i18n="common.done">完成</button></div>
     </div>
   </form>
@@ -213,7 +215,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       <h3 data-i18n="about.stations.title">電台</h3>
       <p data-i18n="about.stations.body">LeaRadio 是播放器，不提供、不推薦、不儲存任何電台或廣播內容。電台由使用者自行加入，其名稱、節目與商標屬各自的權利人；本站與任何電台無隸屬、授權或代言關係。</p>
       <h3 data-i18n="about.privacy.title">隱私</h3>
-      <p data-i18n-html="about.privacy.body.html">電台清單由你自行提供，存在你的裝置上；收聽設定（我的最愛、配色、版面等）也只存在你的裝置上，不會上傳。本站不使用廣告，也不做個人追蹤；僅以 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計，用來了解網站是否有人使用，來自歐盟的訪客不納入統計。若你送出留言，會保存姓名、Email、留言內容，以及協助排查問題的裝置與版本資訊（如瀏覽器、螢幕大小、語言、國家／地區、目前電台）；IP 僅以加鹽雜湊保存，不存原始位址。這些資料只用於回覆與改善本站，不提供給第三方，保存一年後自動刪除。如需提前刪除，請再留言告知。完整說明見<a href="/privacy/" target="_blank" rel="noopener">隱私說明</a>。</p>
+      <p data-i18n-html="about.privacy.body.html">你的電台清單與收聽設定（我的最愛、配色、版面等）儲存在你的裝置上。本站不使用廣告，也不做個人追蹤；僅以 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計，用來了解網站是否有人使用，來自歐盟的訪客不納入統計。若你送出留言，會保存姓名、Email、留言內容，以及協助排查問題的裝置與版本資訊和部分設定（如瀏覽器、瀏覽器視窗大小、語言、國家／地區、配色、深淺色模式與版面、目前電台與分類）；你的 IP 位址不會原樣儲存，只保存打亂處理後的代碼，用來防止濫發。這些資料只用於回覆、改善本站與防止濫用，不提供給第三方，保存一年後自動刪除。如需提前刪除，請再留言告知。完整說明見<a href="/privacy/" target="_blank" rel="noopener">隱私說明</a>。</p>
       <h3 data-i18n="about.fonts.title">字體</h3>
       <p data-i18n="about.fonts.body">英數字使用 Nunito（Copyright 2014 The Nunito Project Authors），依 SIL Open Font License 1.1 授權使用。中文使用裝置內建字體。</p>
       <h3 data-i18n="about.components.title">程式元件</h3>
@@ -221,6 +223,14 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       <p id="aboutVer" class="hint"></p>
     </div>
     <div class="actions"><button id="btnAboutClose" value="close" class="textclose" data-i18n="common.close">關閉</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgLang" aria-labelledby="dlgLangTitle">
+  <form method="dialog">
+    <h2 id="dlgLangTitle" data-i18n="settings.lang.aria">語言</h2>
+    <div id="langList" role="radiogroup" aria-labelledby="dlgLangTitle"></div>
+    <div class="actions"><button id="btnLangClose" value="close" class="textclose" data-i18n="common.close">關閉</button></div>
   </form>
 </dialog>
 
@@ -232,6 +242,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
     <div id="instNote" class="inst-note" hidden>
       <span id="instNoteText"></span>
       <button id="btnCopyUrl" type="button" class="textbtn" hidden data-i18n="install.copyUrl">複製網址</button>
+      <span id="instUrl" class="inst-url" hidden></span>
     </div>
     <div id="instIOS">
       <div class="inst-step">
@@ -263,7 +274,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       </div>
       <div class="inst-step">
         <div data-i18n-html="install.step3.title.html" class="inst-title"><b>3</b>點右上角的「加入」</div>
-        <svg class="il" viewBox="0 0 280 100" role="img" aria-label="加入主畫面畫面，右上角的加入按鈕被標示" data-i18n-attr="aria-label:install.step3.svg.aria">
+        <svg class="il" viewBox="0 0 280 100" role="img" aria-label="「加入主畫面」視窗，右上角的「加入」按鈕已標示" data-i18n-attr="aria-label:install.step3.svg.aria">
           <rect x="30" y="4" width="220" height="92" rx="16" fill="var(--bg)" stroke="var(--line)"/>
           <text data-i18n="install.mock.cancel" x="46" y="26" style="fill:var(--dim)">取消</text>
           <text data-i18n="install.mock.addHome" x="140" y="26" text-anchor="middle" style="font-weight:600">加入主畫面</text>
@@ -278,7 +289,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
         <p data-i18n="install.step3.sub" class="inst-sub">完成後，主畫面會出現 LeaRadio 圖示。</p>
       </div>
     </div>
-    <p data-i18n="install.other" id="instOther" class="inst-sub" hidden>請從瀏覽器選單選「安裝」或「加入主畫面」。選單裡沒有的話，代表這個瀏覽器不支援。</p>
+    <p data-i18n="install.other" id="instOther" class="inst-sub" hidden>請從瀏覽器選單選「安裝」或「加入主畫面」。如果找不到這些選項，可改用其他瀏覽器試試。</p>
     </div>
     <div class="actions"><button data-i18n="common.close" id="btnInstallClose" value="close" class="primary">關閉</button></div>
   </form>
@@ -315,7 +326,7 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
 <dialog id="dlgManage" aria-labelledby="dlgManageTitle">
   <form method="dialog">
     <h2 data-i18n="settings.manage" id="dlgManageTitle">電台管理</h2>
-    <p data-i18n="manage.hint" class="hint">隱藏的電台隨時可以再打開</p>
+    <p data-i18n="manage.hint" class="hint">點名稱編輯電台，用開關顯示或隱藏</p>
     <div id="manageList"></div>
     <div id="undoBar" class="undo" hidden><span id="undoText"></span><button data-i18n="common.undo" id="btnUndo" type="button" class="textbtn">復原</button></div>
     <div class="actions"><button data-i18n="common.done" id="btnManageDone" value="close" class="primary">完成</button></div>
@@ -385,9 +396,9 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
         <textarea id="aiPaste" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="電台名稱 | https://串流網址" aria-label="貼上 AI 的回覆" data-i18n-attr="placeholder:aiImport.paste.placeholder;aria-label:aiImport.step3.title"></textarea>
       </li>
     </ol>
-    <p data-i18n="aiImport.warn" class="hint" id="aiWarn">AI 給的網址可能過期或錯誤，匯入後請自行試聽確認。</p>
+    <p data-i18n="aiImport.warn" class="hint" id="aiWarn">AI 提供的網址可能已失效或有誤，請試聽確認。</p>
     <details id="aiNote"><summary data-i18n="aiImport.note.title">注意事項</summary>
-      <p data-i18n="aiImport.note.body" class="hint">貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回這裡匯入。AI 可能給出過期或錯誤的網址，匯入後請自行試聽確認。網站只會擋明顯的內網位址與常見內網網域，無法擋解析到內網的網域或轉址，所以預覽的試聽請自行決定要不要按。</p>
+      <p data-i18n="aiImport.note.body" class="hint">把提示詞貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回這裡匯入。AI 可能給出過期或錯誤的網址，請試聽確認。AI 匯入不接受 IP 位址網址，以及常見的本機或內網主機名稱；無法擋解析到內網的網域或轉址。按預覽清單裡的 ▶ 會從你的裝置連到該網址，也可以不試聽直接匯入。</p>
     </details>
   </div>
   <div class="actions">
@@ -416,10 +427,10 @@ try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentEle
       <p id="impAiNote" class="hint"></p>
     </div>
     <div id="impListWrap" hidden>
-      <div data-i18n="import.list.title" class="field-title">將新增的電台</div>
+      <div data-i18n="import.list.title" class="field-title">匯入預覽</div>
       <ul id="impList"></ul>
       <button type="button" id="impMore" class="secondary" hidden></button>
-      <p data-i18n="import.preview.hint" class="hint">點 ▶ 會從你的裝置連到該網址試聽；不點也可以直接匯入。</p>
+      <p data-i18n="import.preview.hint" class="hint">點 ▶ 會停止目前播放，並從你的裝置連到該網址試聽；試聽失敗會取消勾選（可重新勾選）。不點也可以直接匯入。</p>
     </div>
     <details id="impSkip" hidden><summary id="impSkipSum"></summary><ul id="impSkipList"></ul></details>
     <p id="impErr2" class="errline" role="alert" hidden></p>

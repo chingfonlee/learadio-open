@@ -2,7 +2,7 @@
   "name": "LeaRadio",
   "short_name": "LeaRadio",
   "description": "網路廣播播放器",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

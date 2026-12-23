@@ -77,7 +77,7 @@ const IDLE_LIMIT_MS = 360 * 60 * 1000;
 const STALL_LIMIT_MS = 15000;
 
 /* 版本號：每次改 web/ 要與 sw.js 的 CACHE 一起遞增（版權說明顯示、留言記錄都用這個） */
-const APP_VERSION = 'v190';
+const APP_VERSION = 'v205';
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 const store = {
@@ -224,6 +224,7 @@ let engine = store.get('engine', 'native');      // native | hlsjs
 let watchdogOn = store.get('watchdog', true);
 
 let wantPlay = false;          // 使用者意圖：按下播放後為 true
+let sysPaused = false;         // 系統暫停（來電、藍牙斷開…）：wantPlay 仍為 true，但主按鈕顯示播放
 let hls = null;
 let retryPending = false, wdFails = 0, hlsNetFails = 0, lastMark = 0;
 let retryTimer = null, retryDelay = RETRY_MIN, reconnects = 0;
@@ -325,10 +326,10 @@ function connectAndPlay(reason) {
     ensureHlsJs().then(() => { if (wantPlay && cur() && cur().id === s.id) connectAndPlay(reason); });
     return;
   }
-  if (reason === '手動播放' && lastConnect.id === s.id && Date.now() - lastConnect.at < 1000) { log('忽略重複連線'); return; }
+  if (reason === '手動播放' && !sysPaused && lastConnect.id === s.id && Date.now() - lastConnect.at < 1000) { log('忽略重複連線'); return; }
   // 回前景與網路恢復常同時觸發：同一台、1.5 秒內剛連線過就略過（其他原因不受影響）
   if ((reason === '回前景' || reason === '網路恢復') && lastConnect.id === s.id && Date.now() - lastConnect.at < 1500) { log(`忽略重複連線（${reason}）`); return; }
-  lastConnect = { id: s.id, at: Date.now() }; clearSoft();
+  lastConnect = { id: s.id, at: Date.now() }; clearSoft(); clearSysPause();
   log(`連線 ${s.name}（${reason}，引擎 ${isHls(s.url) && engine === 'hlsjs' ? 'hls.js' : '原生'}）`);
   setStatus(t('status.connecting'));
 lastTime = 0; lastAdvance = Date.now();
@@ -345,10 +346,10 @@ lastTime = 0; lastAdvance = Date.now();
 function scheduleRetry(reason) {
   if (!wantPlay) return;
   if (!autoResumeAllowed()) {
-    wantPlay = false; log('閒置超過 360 分鐘，停止自動重連'); setStatus(t('status.idleTimeout')); render(); return;
+    wantPlay = false; sysPaused = false; log('閒置超過 360 分鐘，停止自動重連'); setStatus(t('status.idleTimeout')); render(); return;
   }
   if (retryPending) return;                   // 已排程等待中：多個事件同時觸發時不重複排程、不重複加倍退避
-  retryPending = true;
+  retryPending = true; clearSysPause();
   const d = retryDelay;
   retryDelay = Math.min(retryDelay * 2, RETRY_MAX);
   setStatus(t('status.retryIn', { sec: Math.round(d / 1000) }), 'bad');
@@ -377,6 +378,7 @@ function sleepFire() {
   clearTimeout(sleepTimer); sleepEnd = 0; sleepMin = 0;
   log('定時停止：時間到，停止播放');
   if (wantPlay) { pauseSrc = '定時'; userPause(); }
+  if (pvUrl) pvRelease();   // 匯入預覽試聽也一起停
   setStatus(t('status.sleepStopped')); renderSleep();
 }
 function sleepRemainMin() { return Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000)); }
@@ -405,7 +407,7 @@ function userPlay() {              // 手動播放：除了軟暫停後短時間
   connectAndPlay('手動播放'); render();
 }
 function softResume() {
-  wantPlay = true; retryDelay = RETRY_MIN; markActive(); clearSoft();
+  wantPlay = true; retryDelay = RETRY_MIN; markActive(); clearSoft(); sysPaused = false;
   lastTime = 0; lastAdvance = Date.now();
   const at = Date.now(), t0 = audio.currentTime;
   lastConnect = { id: currentId, at };
@@ -435,8 +437,9 @@ function releaseSoft() {
   log('軟暫停逾時，釋放串流');
 }
 let pauseSrc = '', pauseBy = '', pauseByAt = 0;   // 診斷用：暫停來源（呼叫端先設 pauseSrc；pause 事件讀取 pauseBy 後清除）
-function userPause(soft = false) {
-  wantPlay = false; clearTimeout(retryTimer); retryPending = false; cancelSleep();   // 手動停止時一併取消定時
+const clearSysPause = () => { if (sysPaused) { sysPaused = false; render(); } };
+function userPause(soft = false, keepSleep = false) {
+  wantPlay = false; sysPaused = false; clearTimeout(retryTimer); retryPending = false; if (!keepSleep) cancelSleep();   // 手動停止時一併取消定時（預覽試聽停主播放器時保留）
   clearSoft();
   if (!audio.paused) { pauseBy = pauseSrc || (soft === true ? '軟暫停' : '使用者停止'); pauseByAt = Date.now(); }
   pauseSrc = '';
@@ -460,13 +463,15 @@ function step(delta) {
 }
 
 /* ---------- audio 事件 ---------- */
+audio.addEventListener('play', clearSysPause);
 audio.addEventListener('playing', () => {
+  sysPaused = false;
   const recentChanged = currentId ? pushRecent(currentId) : false;
   retryDelay = RETRY_MIN; wdFails = 0; hlsNetFails = 0; playingSince = Date.now(); lastAdvance = Date.now();
   markActive(); setStatus(t('status.playing'), 'ok'); setPlaybackState('playing');
   // 緩衝恢復時畫面通常沒有變化：只有「最近」清單變了且正在看、播放狀態或播放鍵顯示會改變時才重畫
   const bodyPlaying = document.body.classList.contains('playing'), btnLabel = $('btnPlay').getAttribute('aria-label');
-  if ((recentChanged && activeTab === 'recent') || bodyPlaying !== (wantPlay && !audio.paused) || btnLabel !== t(wantPlay ? 'player.stop' : 'player.play')) render();
+  if ((recentChanged && activeTab === 'recent') || bodyPlaying !== (wantPlay && !audio.paused) || btnLabel !== t(wantPlay && !sysPaused ? 'player.stop' : 'player.play')) render();
 });
 audio.addEventListener('waiting', () => { if (wantPlay) { setStatus(t('status.buffering')); log('waiting'); } });
 audio.addEventListener('stalled', () => { if (wantPlay) log('stalled'); });
@@ -484,7 +489,7 @@ audio.addEventListener('pause', () => {
   if (by) log('暫停（來源：' + by + '）');
   else log(`系統暫停（readyState ${audio.readyState}、緩衝 ${bufferedAhead().toFixed(1)}s、wantPlay=${wantPlay}）`);
   // 系統（如來電、藍牙斷開）暫停：不自動重連，同步 UI
-  if (wantPlay && !audio.ended && audio.readyState > 0) { setStatus(t('status.paused')); }
+  if (wantPlay && !audio.ended && audio.readyState > 0) { sysPaused = true; setStatus(t('status.paused')); }
   setPlaybackState('paused');
   render();
 });
@@ -690,11 +695,17 @@ document.addEventListener('pointerdown', e => {          // 點到別處就收�
   if (openSwipe && !openSwipe.li.contains(e.target)) { closeSwipe(); swipedAt = Date.now(); }
 }, true);
 
+function setGroupsHidden(ids, hide) {
+  ids.forEach(g => hide ? hiddenGroups.add(g) : hiddenGroups.delete(g));
+  store.set('hiddenGroups', [...hiddenGroups]); render();
+}
+const shownNote = ids => ids.map(g => t('group.autoShown', { name: groupName(g) })).join('\n');
 function moveStation(st, g) {
-  const prev = stGroup(st);
+  const prev = stGroup(st), opened = hiddenGroups.has(g) ? [g] : [];
   const apply = ng => { st.group = ng; store.set('stations', stations); render(); };
-  apply(g);
-  showUndo(t('station.moved', { name: st.name, group: groupLabel(g) }), () => apply(prev));
+  apply(g); setGroupsHidden(opened, false);
+  const note = opened.length ? '\n' + shownNote(opened) : '';
+  showUndo(t('station.moved', { name: st.name, group: groupLabel(g) }) + note, () => { setGroupsHidden(opened, true); apply(prev); });
 }
 function openMove(st) {
   $('moveTitle').textContent = t('station.moveTitle', { name: st.name });
@@ -846,7 +857,8 @@ function setMsg(el, text) {
 function showUndo(text, fn) {
   undoFn = fn; clearTimeout(undoTimer);
   $('btnUndo').hidden = $('btnToastUndo').hidden = !fn;   // 沒有復原動作時只顯示訊息
-  const inDialog = $('dlgManage').open;
+  const host = [$('dlgManage'), $('dlgGroupPick')].find(d => d.open), inDialog = !!host;
+  if (host) host.querySelector('.actions').before($('undoBar'));
   const bar = inDialog ? $('undoBar') : $('toast');
   setMsg(inDialog ? $('undoText') : $('toastText'), text);
   $('undoBar').hidden = true; $('toast').hidden = true; bar.hidden = false;
@@ -865,7 +877,7 @@ function askConfirm(title, text, yes) {
     d.showModal();
   });
 }
-function doUndo() { const f = undoFn; hideUndo(); if (f) { f(); if ($('dlgManage').open) renderManage(); } }
+function doUndo() { const f = undoFn; hideUndo(); if (f) { f(); if ($('dlgManage').open) renderManage(); if ($('dlgGroupPick').open) renderGroupPick(); } }
 
 /* ---------- 長按分頁圖示拖曳調整上下順序（最愛、最近固定在最上面） ---------- */
 let tabDragAt = 0, tabDragging = false;
@@ -933,6 +945,7 @@ addEventListener('orientationchange', () => setTimeout(calcTabW, 200));
 function render() {
   const noStations = !stations.length;                       // 沒有任何電台：顯示空白狀態與引導
   $('emptyState').hidden = !noStations;
+  const hintEl = $('emptyStandalone'); if (hintEl) hintEl.hidden = !(noStations && isStandalone());   // 主畫面版與 Safari 資料不互通：空清單時提示匯入
   document.querySelector('.browse').hidden = noStations;
   $('btnAdd').hidden = noStations;
   calcTabW();
@@ -940,7 +953,7 @@ function render() {
   $('nowName').textContent = s ? s.name : t('player.noStation');
   $('nowName').classList.toggle('none', !s);                 // 沒有當前電台：窄螢幕用較小字級，才放得下
   $('nowGroup').textContent = s ? groupName(stGroup(s)) : '';
-  const playing = wantPlay;
+  const playing = wantPlay && !sysPaused;
   document.body.classList.toggle('playing', playing && !audio.paused);
   $('btnPlay').innerHTML = playing ? ICON.stop : ICON.play;
   $('btnPlay').setAttribute('aria-label', t(playing ? 'player.stop' : 'player.play'));
@@ -1102,10 +1115,25 @@ $('btnInstall').onclick = async () => {
   $('instNote').hidden = !note;
   $('instNoteText').textContent = t(inApp ? 'install.note.inApp' : 'install.note.safari');
   $('btnCopyUrl').hidden = !inApp;
+  copyUrlReset();
   $('dlgInstall').showModal();
   focusDlg($('dlgInstall')); $('instBody').scrollTop = 0;   // 一開始就從最上面顯示，不要跳到最下面的按鈕
 };
-$('btnCopyUrl').onclick = () => { navigator.clipboard?.writeText(location.href.split('#')[0]); $('btnCopyUrl').textContent = t('install.copied'); setTimeout(() => { $('btnCopyUrl').textContent = t('install.copyUrl'); }, 1500); };
+let copyUrlTimer = null;
+function showCopyUrl(failedUrl) {   // 複製失敗時把網址列出來讓使用者自己選取（內建瀏覽器常沒有網址列）
+  $('instUrl').textContent = failedUrl; $('instUrl').hidden = !failedUrl;
+  $('instNote').classList.toggle('fail', !!failedUrl);
+}
+function copyUrlReset() { clearTimeout(copyUrlTimer); $('btnCopyUrl').textContent = t('install.copyUrl'); showCopyUrl(''); }
+$('btnCopyUrl').onclick = async () => {
+  const url = location.href.split('#')[0];
+  let ok = true;
+  try { await navigator.clipboard.writeText(url); } catch { ok = false; }
+  clearTimeout(copyUrlTimer);
+  $('btnCopyUrl').textContent = t(ok ? 'install.copied' : 'install.copyFailed');
+  showCopyUrl(ok ? '' : url);
+  copyUrlTimer = setTimeout(() => { $('btnCopyUrl').textContent = t('install.copyUrl'); }, ok ? 1500 : 3000);
+};
 $('btnInstallClose').onclick = () => $('dlgInstall').close();
 /* 對話框焦點：開啟時移到標題（不跳到底部按鈕、也不叫出鍵盤），關閉時還給原本的按鈕 */
 function focusDlg(d) { const h = d.querySelector('h1,h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
@@ -1130,14 +1158,14 @@ async function tsInit() {
   if (!(await tsLoad()) || !window.turnstile) return;
   if (tsId !== null) { try { turnstile.reset(tsId); } catch {} return; }
   tsId = turnstile.render('#ctTs', {
-    sitekey: TS_KEY, appearance: 'interaction-only', language: 'zh-tw',
+    sitekey: TS_KEY, appearance: 'interaction-only', language: I18N.lang ? ({ en: 'en', cs: 'cs' }[I18N.lang()] || 'zh-tw') : 'zh-tw',
     callback: tk => { tsToken = tk; ctErr(''); },
     'expired-callback': () => { tsToken = ''; }, 'error-callback': () => { tsToken = ''; },
   });
 }
 $('btnContact').onclick = () => {
   $('dlgSettings').close(); $('formContact').reset(); ctErr('');
-  $('ctForm').hidden = false; $('ctDone').hidden = true; $('btnCtSend').disabled = false; $('btnCtSend').textContent = t('feedback.send');
+  $('ctForm').hidden = false; $('ctDone').hidden = true; $('ctDoneNum').hidden = false; $('ctDonePlain').hidden = true; $('btnCtSend').disabled = false; $('btnCtSend').textContent = t('feedback.send');
   $('dlgContact').showModal();
   tsInit();
 };
@@ -1160,7 +1188,7 @@ $('formContact').onsubmit = async e => {
   try {
     const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, message, website: $('ctWeb').value, ts: tsToken, ctx }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) { $('ctNo').textContent = j.id ? '#' + j.id : ''; $('ctForm').hidden = true; $('ctDone').hidden = false; log('已送出留言 ' + (j.id || '')); return; }
+    if (r.ok && j.ok) { $('ctNo').textContent = j.id ? '#' + j.id : ''; $('ctDoneNum').hidden = !j.id; $('ctDonePlain').hidden = !!j.id; $('ctForm').hidden = true; $('ctDone').hidden = false; log('已送出留言 ' + (j.id || '')); return; }
     ctErr(r.status === 429 ? t(j.scope === 'ip' ? 'feedback.err.rateIp' : 'feedback.err.rateGlobal') : r.status === 422 ? t('feedback.err.format') : j.error === 'captcha' ? t('feedback.err.captcha') : r.status === 503 ? t('feedback.err.captchaDown') : t('feedback.err.failed'));
   } catch { ctErr(t('feedback.err.network')); }
   tsInit();   // token 只能用一次，失敗後重新取得
@@ -1176,7 +1204,7 @@ $('btnIntro').onclick = () => {
 };
 refreshInstall();
 
-$('btnPlay').onclick = () => wantPlay ? userPause() : userPlay();
+$('btnPlay').onclick = () => wantPlay && !sysPaused ? userPause() : userPlay();
 $('btnPrev').onclick = () => step(-1);
 $('btnNext').onclick = () => step(1);
 $('btnSettings').onclick = () => { $('selEngine').value = engine; $('chkWatchdog').checked = watchdogOn; closeSegs(); $('dlgSettings').showModal(); updateDiag(); };
@@ -1188,22 +1216,37 @@ $('btnClearLog').onclick = () => {   // 清除事件記錄（記憶體與已存�
   try { store.set('diagLog', []); } catch {}
   log('記錄已清除'); refreshLog();
 };
-/* ---------- 管理電台（隱藏／顯示、移除，並可復原） ---------- */
+/* ---------- 管理電台（依分類收合；隱藏／顯示、移除，並可復原） ---------- */
+const manageOpen = new Set();   // 展開的分類 id；每次打開視窗重設
+const TRASH = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
 function renderManage() {
-  const box = $('manageList'); box.innerHTML = '';
+  const box = $('manageList'), top = box.scrollTop; box.innerHTML = '';
   const ord = getOrder();
-  GROUPS.forEach(g => {
+  GROUPS.forEach((g, i) => {
     const list = inGroup(g, ord);
     if (!list.length) return;
-    const h = document.createElement('h3'); h.textContent = groupName(g); box.appendChild(h);
-    const card = document.createElement('div'); card.className = 'mcard'; box.appendChild(card);
+    const h = document.createElement('h3'), head = document.createElement('button'); head.type = 'button';
+    head.innerHTML = '<span class="mgname"></span><span class="mgcount"></span>';
+    head.querySelector('.mgname').textContent = groupName(g);
+    head.querySelector('.mgcount').textContent = t('import.count.stations', { n: list.length });
+    head.dataset.g = g;
+    h.appendChild(head); box.appendChild(h);
+    const card = document.createElement('div'); card.className = 'mcard'; card.id = 'manageCard' + i; box.appendChild(card);
+    card.hidden = !manageOpen.has(g);
+    head.setAttribute('aria-controls', card.id); head.setAttribute('aria-expanded', !card.hidden);
+    head.onclick = () => {
+      card.hidden = !card.hidden; head.setAttribute('aria-expanded', !card.hidden);
+      card.hidden ? manageOpen.delete(g) : manageOpen.add(g);
+    };
     list.forEach(st => {
-      const row = document.createElement('div'); row.className = 'mrow';
-      row.innerHTML = '<span class="mname"></span><span class="mact"></span>';
-      row.querySelector('.mname').textContent = st.name;
+      const row = document.createElement('div'); row.className = 'mrow'; row.dataset.id = st.id;
+      row.innerHTML = '<button type="button" class="mname medit"></button><span class="mact"></span>';
+      const nm = row.querySelector('.medit'), edit = t('manage.editAria', { name: st.name });   // 點名稱開編輯視窗
+      nm.textContent = st.name; nm.setAttribute('aria-label', edit); nm.title = edit; nm.onclick = () => openStationForm(st);
       const act = row.querySelector('.mact');
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'textbtn'; b.textContent = t('station.remove');
-      b.onclick = () => removeStation(st); act.appendChild(b);
+      const del = document.createElement('button'), label = t('manage.removeAria', { name: st.name });
+      del.type = 'button'; del.className = 'textbtn mdel'; del.innerHTML = TRASH;
+      del.setAttribute('aria-label', label); del.title = label; del.onclick = () => removeStation(st); act.appendChild(del);
       const sw = document.createElement('input'); sw.type = 'checkbox'; sw.className = 'switch';
       sw.checked = !hidden.has(st.id); sw.setAttribute('aria-label', t('manage.showAria', { name: st.name }));
       sw.onchange = () => { sw.checked ? hidden.delete(st.id) : hidden.add(st.id); store.set('hidden', [...hidden]); render(); };
@@ -1212,14 +1255,24 @@ function renderManage() {
     });
   });
   if (!stations.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = t('manage.empty'); box.appendChild(p); }
+  box.scrollTop = top;
+}
+// 移除後的焦點：同類下一台的「移除」→上一台→下一個分類標題→「完成」
+function focusAfterRemove(g, pos) {
+  const heads = [...$('manageList').querySelectorAll('h3 button')], own = heads.find(h => h.dataset.g === g);
+  const btns = own ? $(own.getAttribute('aria-controls')).querySelectorAll('.mdel') : [];
+  const next = btns[Math.min(pos, btns.length - 1)] || heads.find(h => GROUPS.indexOf(h.dataset.g) > GROUPS.indexOf(g)) || $('btnManageDone');
+  next.focus({ preventScroll: true });
 }
 function removeStation(st) {
   if (st.id === currentId) { userPause(); currentId = null; updateMediaSession(); }
   const idx = stations.findIndex(x => x.id === st.id);
   if (idx < 0) return;
+  const g = stGroup(st), pos = inGroup(g).findIndex(x => x.id === st.id);
   stations.splice(idx, 1); store.set('stations', stations);
-  render(); if ($('dlgManage').open) renderManage();
+  render(); if ($('dlgManage').open) { renderManage(); focusAfterRemove(g, pos); }
   showUndo(t('station.removed', { name: st.name }), () => { stations.splice(Math.min(idx, stations.length), 0, st); store.set('stations', stations); render(); });
+  if ($('manageList').contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });   // 復原列出現後清單變矮
 }
 $('btnUndo').onclick = doUndo;
 $('btnToastUndo').onclick = doUndo;
@@ -1267,13 +1320,14 @@ function renderGroupPick() {
     box.appendChild(lab);
   });
 }
+const iconName = k => t('icon.' + k);   // 圖示按鈕的唸讀名稱
 /* 新增／編輯分類：名稱（最多 10 字）＋ 圖示 */
 let cgEditing = null, cgIcon = 'note';
 function renderCgIcons() {
   const box = $('cgIcons'); box.innerHTML = '';
   Object.keys(CG_ICONS).forEach(k => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cgic' + (k === cgIcon ? ' on' : '');
-    b.innerHTML = tabSvg(CG_ICONS[k]); b.setAttribute('aria-label', k);
+    b.innerHTML = tabSvg(CG_ICONS[k]); b.setAttribute('aria-label', iconName(k));
     b.onclick = () => { cgIcon = k; renderCgIcons(); };
     box.appendChild(b);
   });
@@ -1310,6 +1364,7 @@ $('btnCgDelete').onclick = async () => {
   const id = cgEditing && cgEditing.id; if (!id) return;
   if (!await askConfirm(t('group.deleteTitle', { name: cgEditing.name }), t('group.deleteBody'), t('common.delete'))) return;
   if (!cgEditing || cgEditing.id !== id) return;
+  const opened = hiddenGroups.has(UNCAT) && stations.some(st => st.group === id) ? [UNCAT] : [];
   stations.forEach(st => { if (st.group === id) st.group = UNCAT; });
   store.set('stations', stations);
   const o = getOrder(); delete o[id]; setOrder(o);
@@ -1317,20 +1372,35 @@ $('btnCgDelete').onclick = async () => {
   hiddenGroups.delete(id); store.set('hiddenGroups', [...hiddenGroups]);
   customGroups = customGroups.filter(c => c.id !== id); store.set('customGroups', customGroups); syncGroups();
   if (activeTab === id) activeTab = 'fav';
-  render(); $('dlgCG').close();
+  setGroupsHidden(opened, false); $('dlgCG').close();
+  if (opened.length) $('dlgCG').addEventListener('close', () => showUndo(shownNote(opened), () => setGroupsHidden(opened, true)), { once: true });   // 等分類清單重開，提示才不會被擋在視窗後面
 };
 $('btnGroupPick').onclick = () => { $('dlgSettings').close(); renderGroupPick(); $('dlgGroupPick').showModal(); };
 $('btnGroupPickDone').onclick = () => $('dlgGroupPick').close();
-$('btnManage').onclick = () => { $('dlgSettings').close(); hideUndo(); renderManage(); $('dlgManage').showModal(); };
+$('btnManage').onclick = () => {
+  $('dlgSettings').close(); hideUndo();
+  const used = new Set(stations.map(stGroup));
+  manageOpen.clear(); if (used.size === 1) manageOpen.add([...used][0]);   // 只有一個分類有電台就直接展開
+  renderManage(); $('dlgManage').showModal(); $('manageList').scrollTop = 0;
+};
 $('btnManageDone').onclick = () => $('dlgManage').close();
 
-$('btnAdd').onclick = () => {
+/* 新增／編輯電台共用視窗；editing 為 null＝新增 */
+let editing = null;        // { st, loaded }：loaded 是開啟時的欄位值，沒改的欄位保留原資料
+const formValues = () => ({ name: $('addName').value, url: $('addUrl').value, desc: $('addDesc').value, group: $('addGroup').value });
+function openStationForm(st) {
   $('formAdd').reset(); addErr('');
+  const title = $('dlgAddTitle'); title.dataset.i18n = st ? 'edit.title' : 'add.title';   // 重套語言時標題仍跟著模式
+  title.textContent = st ? t('edit.title') : t('add.title');
+  $('formAdd').noValidate = !!st;       // 舊資料的網址可能過不了原生檢查，編輯時一律由程式檢查
   const sel = $('addGroup'); sel.innerHTML = '';
   GROUPS.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = groupName(g); sel.appendChild(o); });
   sel.value = GROUPS.includes(activeTab) ? activeTab : UNCAT;       // 在分類分頁按新增，就預設放進該分類
+  if (st) { $('addName').value = st.name; $('addUrl').value = st.url; $('addDesc').value = typeof st.desc === 'string' ? st.desc : ''; sel.value = stGroup(st); }
+  editing = st ? { st, loaded: formValues() } : null;
   $('dlgAdd').showModal();
-};
+}
+$('btnAdd').onclick = () => openStationForm(null);
 $('btnAddCancel').onclick = () => $('dlgAdd').close();
 /* 網址前處理（新增電台、匯入、匯出共用）：去頭尾空白，網址中間的一般空白改成 %20；換行、tab 等控制字元不處理，交給 validateStreamUrl 拒絕 */
 const normalizeStreamUrl = raw => typeof raw === 'string' ? raw.trim().replace(/ /g, '%20') : raw;
@@ -1347,17 +1417,54 @@ function validateStreamUrl(raw) {
   if (/\.(pls|m3u|asx|xspf)$/i.test(u.pathname)) return err('playlist', { ext: u.pathname.split('.').pop() });
   return null;
 }
-/* 新增電台前檢查網址，有問題就在視窗內提示（不關閉視窗） */
-function checkStreamUrl(raw) {
+/* 新增／編輯電台前檢查網址，有問題就在視窗內提示（不關閉視窗） */
+function checkStreamUrl(raw, self) {
   const bad = validateStreamUrl(raw);
   if (bad) return bad.msg;
-  const nraw = normalizeStreamUrl(raw), dup = stations.find(st => normalizeStreamUrl(st.url) === nraw);   // 兩邊都先正規化再比（舊資料的網址可能含空白）
+  const nraw = normalizeStreamUrl(raw), dup = stations.find(st => st !== self && normalizeStreamUrl(st.url) === nraw);   // 兩邊都先正規化再比（舊資料的網址可能含空白）
   if (dup) return t('add.err.dup', { name: dup.name });
   return '';
 }
 const addErr = msg => { $('addErr').textContent = msg; $('addErr').hidden = !msg; };
 $('addUrl').addEventListener('input', () => addErr(''));
+/* 正在選取的電台換了網址：舊連線（含軟暫停保留的 src）一律丟掉；播放中就用新網址重連 */
+function refreshStream() {
+  if (wantPlay) { retryDelay = RETRY_MIN; markActive(); connectAndPlay('改網址'); return; }
+  clearSoft(); destroyHls(); audio.removeAttribute('src'); audio.load();
+  lastConnect = { id: null, at: 0 };
+}
+function applyStation(st, v) {
+  const urlChanged = v.url !== st.url;
+  Object.assign(st, v); if (st.desc === undefined) delete st.desc;
+  store.set('stations', stations);
+  if (st.id === currentId) { updateMediaSession(); if (urlChanged) refreshStream(); }
+  render();
+}
+function saveEdit(e) {
+  e.preventDefault();
+  const { st, loaded } = editing, now = formValues();
+  const prev = { name: st.name, url: st.url, desc: st.desc, group: st.group }, next = { ...prev };
+  if (now.name !== loaded.name) next.name = Array.from(now.name.trim()).slice(0, 80).join('');
+  if (!now.name.trim()) { addErr(t('add.err.noName')); return; }
+  if (now.url !== loaded.url) {
+    next.url = normalizeStreamUrl(now.url);
+    const problem = checkStreamUrl(next.url, st);
+    if (problem) { addErr(problem); return; }
+  }
+  if (now.desc !== loaded.desc) next.desc = cleanDesc(now.desc) || undefined;
+  if (now.group !== loaded.group && GROUPS.includes(now.group)) next.group = now.group;
+  $('dlgAdd').close();                    // 先關閉，電台管理才能接收焦點
+  if (Object.keys(prev).every(k => prev[k] === next[k])) return;
+  const opened = next.group !== prev.group && hiddenGroups.has(next.group) ? [next.group] : [];
+  applyStation(st, next); setGroupsHidden(opened, false);
+  manageOpen.add(stGroup(st)); renderManage();
+  const note = opened.length ? '\n' + shownNote(opened) : '';
+  showUndo(t('station.updated', { name: st.name }) + note, () => { setGroupsHidden(opened, true); applyStation(st, prev); });
+  const btn = [...$('manageList').querySelectorAll('.mrow')].find(r => r.dataset.id === st.id)?.querySelector('.medit');
+  if (btn) { btn.focus({ preventScroll: true }); btn.scrollIntoView({ block: 'nearest' }); }
+}
 $('formAdd').onsubmit = e => {
+  if (editing) { saveEdit(e); return; }
   const name = Array.from($('addName').value.trim()).slice(0, 80).join(''), url = normalizeStreamUrl($('addUrl').value);
   const problem = name ? checkStreamUrl(url) : t('add.err.noName');
   if (problem) { e.preventDefault(); addErr(problem); return; }
@@ -1532,12 +1639,18 @@ function buildPlan(p, mode) {
   const so = merge ? Object.assign(Object.create(null), getOrder()) : Object.create(null);
   Object.keys(impOrder).forEach(g => { if (!impOrder[g].length) return; so[g] = merge && Array.isArray(so[g]) ? union(so[g], impOrder[g]) : impOrder[g]; });
   for (let i = 0; i < dropped; i++) skip(t('import.reason.deadRef'), '');
+  // 本機關閉、這次有新電台進來的分類自動打開；匯入檔自己標示關閉的維持關閉
+  const curAt = new Set(stations.map(s => stGroup(s) + ' ' + normalizeStreamUrl(s.url)));
+  const entering = new Set(outStations.map(s => ({ g: known.has(s.group) ? s.group : UNCAT, url: normalizeStreamUrl(s.url) })).filter(x => !curAt.has(x.g + ' ' + x.url)).map(x => x.g));
+  const opened = [...hiddenGroups].filter(g => entering.has(g) && !impHG.includes(g));
+  // 合併的分頁順序：現有分類照目前畫面順序，新分類接後
+  const curTab = groupOrder().filter(g => g !== UNCAT), newTab = impTab.filter(g => g !== UNCAT && !curTab.includes(g));
   const writes = {
     stations: outStations, customGroups: outGroups,
     hidden: merge ? union([...hidden], impHidden) : impHidden,
-    hiddenGroups: merge ? union([...hiddenGroups], impHG) : impHG,
+    hiddenGroups: merge ? union([...hiddenGroups], impHG).filter(g => !opened.includes(g)) : impHG,
     order: { v: 1, g: so },
-    tabOrder: merge ? union(strList('tabOrder'), impTab) : impTab,
+    tabOrder: !merge ? impTab : newTab.length ? curTab.concat(newTab) : strList('tabOrder'),
     favs: merge ? union(favs, impFav) : impFav,
   };
   let removed = null;                                          // 取代模式：只算「匯入後不會保留」的（電台比正規化網址、分類比 id、最愛比電台身分）
@@ -1556,7 +1669,7 @@ function buildPlan(p, mode) {
   }
   const newOnly = (a, b) => { const cur = new Set(b); return a.filter(x => !cur.has(x)).length; };   // 匯入後新出現的最愛／隱藏（現有的不算）
   const addedFavs = newOnly(writes.favs, favs), addedHidden = newOnly(writes.hidden, [...hidden]);
-  return { writes, skipped, addedList: added, addedStations: added.length, addedDescs: fillDesc.size + added.filter(s => s.desc).length, addedGroups, addedFavs, addedHidden, removed };
+  return { writes, skipped, addedList: added, addedStations: added.length, addedDescs: fillDesc.size + added.filter(s => s.desc).length, addedGroups, addedFavs, addedHidden, removed, opened };
 }
 
 
@@ -1690,7 +1803,7 @@ const removeText = r => {
   }
   return t('import.remove.counts', { n: r.stations, g: r.groups, f: r.favs });
 };
-function importSummary(plan, done) {                                  // 預覽與完成提示共用：只列有變動的項目
+function importSummary(plan, done, mode) {                            // 預覽與完成提示共用：只列有變動的項目
   const parts = [];
   if (plan.addedStations) parts.push(t('import.count.stations', { n: plan.addedStations }));
   if (plan.addedGroups) parts.push(t('import.count.groups', { n: plan.addedGroups }));
@@ -1698,7 +1811,8 @@ function importSummary(plan, done) {                                  // 預覽�
   if (plan.addedHidden) parts.push(t('import.count.hidden', { n: plan.addedHidden }));
   if (plan.addedDescs) parts.push(t('import.count.descs', { n: plan.addedDescs }));
   if (!parts.length) return { none: true, text: t(done ? 'import.summary.noneDone' : 'import.summary.none') };
-  return { none: false, text: t(done ? 'import.summary.addedDone' : 'import.summary.added', { list: parts.join(t('common.listSep')) }) };
+  const rep = mode === 'replace';
+  return { none: false, text: t(done ? (rep ? 'import.summary.replaceDone' : 'import.summary.addedDone') : (rep ? 'import.summary.replace' : 'import.summary.added'), { list: parts.join(t('common.listSep')) }) };
 }
 /* ----- 預覽試聽：使用者點 ▶ 才連線；獨立的預覽用 <audio>，不碰主播放器的狀態、最近播放、mediaSession 與診斷記錄 ----- */
 const PV_TIMEOUT_MS = 10000, PV_CHUNK = 50;   // 逾時 10 秒；名單一次只建 50 筆 DOM，其餘按「顯示更多」
@@ -1744,7 +1858,7 @@ function pvToggle(url) {
   if (pvUrl === url) { pvRelease(); return; }
   pvRelease();
   if (pvBlocked(url) || validateStreamUrl(url) || (isHls(url) && !pvNativeHls)) return;
-  if (wantPlay || !audio.paused) { pauseSrc = '預覽'; userPause(); log('預覽試聽：已先停止主播放器'); }   // 主播放器正在播放：先停掉（結束預覽後不自動恢復）
+  if (wantPlay || !audio.paused) { pauseSrc = '預覽'; userPause(false, true); log('預覽試聽：已先停止主播放器'); }   // 主播放器正在播放：先停掉（結束預覽後不自動恢復）
   pvUrl = url; pvState.set(url, { cls: '', text: t('status.connecting') }); pvPaint(url);
   pvTimer = setTimeout(() => pvFail(url, t('preview.err.timeout')), PV_TIMEOUT_MS);
   pvEl.src = url;
@@ -1800,7 +1914,7 @@ function renderPreviewList(plan) {
 $('impMore').onclick = () => { impShown += PV_CHUNK; renderImportPreview(); };
 function renderImportPreview() {
   const full = buildPlan(impParsed, impMode()), plan = pvSkip.size ? buildPlan(impEffective(), impMode()) : full;   // 清單顯示全部；摘要與匯入只算有勾選的
-  $('impSummary').textContent = importSummary(plan).text;
+  $('impSummary').textContent = importSummary(plan, false, impMode()).text;
   $('impWarn').hidden = !plan.removed;
   if (plan.removed) $('impWarn').textContent = removeText(plan.removed) + t('import.remove.undoNote');
   const n = [...plan.skipped.values()].reduce((a, l) => a + l.length, 0);
@@ -1835,18 +1949,19 @@ $('btnImpGo').onclick = async () => {
   }
   $('dlgImport').close(); $('dlgAI').close();
   reloadState();
-  { const s = importSummary(plan, true);
-    showUndo(t(s.none ? 'import.doneNone' : 'import.doneOk') + '\n' + s.text, undoImport); }
+  { const s = importSummary(plan, true, mode);
+    const note = plan.opened.length ? '\n' + shownNote(plan.opened) : '';
+    showUndo(t(s.none ? 'import.doneNone' : 'import.doneOk') + '\n' + s.text + note, undoImport); }
 };
 /* ----- AI 匯入：提示詞視窗、貼回文字解析、預覽中的分類設定（解析與提示詞在 ai-import-*.js；全部在瀏覽器內，不上傳、不連線測試網址） ----- */
-const AI_MAX = 30, AI_GROUP_ID = 'ai_g';
+const AI_MAX = 30;
 const skipText = x => x.code === 'url' ? x.params.label : t('aiImport.skip.' + x.code, x.params);
 let aiIcon = 'note';
 function aiFillSelects() {
   const add = (sel, v, label) => { const o = document.createElement('option'); o.value = v; o.textContent = label; $(sel).appendChild(o); };
   LRAI.LANGUAGES.forEach(l => add('aiLang', l.en, l.en ? l.native : t('aiImport.lang.any')));
-  LRAI.REGIONS.forEach(r => add('aiRegion', r, r));
-  LRAI.GENRES.forEach(r => add('aiGenre', r, r));
+  LRAI.REGIONS.forEach(r => add('aiRegion', r, r === 'Any' ? t('aiImport.lang.any') : t('region.' + r)));   // 只翻顯示文字；value 維持英文（送進提示詞）
+  LRAI.GENRES.forEach(r => add('aiGenre', r, r === 'Any' ? t('aiImport.lang.any') : t('genre.' + r)));
 }
 aiFillSelects();
 function aiUpdatePrompt() {
@@ -1880,7 +1995,7 @@ function startAiImport(text) {
   const g0 = (r.stations.find(s => s.group) || {}).group || '';
   const ex = g0 && customGroups.find(c => c.name === g0);
   impAi = { stations: r.stations, bad, noUrl, over, batchDup, truncated: r.truncated, inputTruncated: !!r.inputTruncated, processedLines: r.processedLines || 0, noName: r.stations.filter(s => s.noName).length,
-    cat: ex ? ex.id : g0 ? '@new' : '', catName: Array.from(g0).slice(0, GROUP_NAME_MAX).join('') };
+    cat: ex ? ex.id : g0 ? '@new' : '', catName: Array.from(g0).slice(0, GROUP_NAME_MAX).join(''), newId: newGroupId() };
   aiIcon = 'note';
   aiSyncParsed();
   $('impErr').hidden = true; $('impBody').hidden = false; $('btnImpGo').hidden = !r.stations.length; $('btnImpCancel').textContent = t('common.cancel');
@@ -1891,10 +2006,10 @@ function startAiImport(text) {
 /* 依使用者選的分類，產生既有預覽／套用流程吃的匯入物件 */
 function aiSyncParsed() {
   const a = impAi, groups = [];
-  let name = '', icon = 'note';
+  let name = '', icon = 'note', gid = a.newId, old = null;
   if (a.cat === '@new') { name = Array.from(a.catName.trim()).slice(0, GROUP_NAME_MAX).join(''); icon = aiIcon; }
-  else if (a.cat) { const c = customGroups.find(x => x.id === a.cat); if (c) { name = c.name; icon = c.icon; } }
-  if (name) groups.push({ id: AI_GROUP_ID, name, icon });
+  else if (a.cat) { old = customGroups.find(x => x.id === a.cat); if (old) { name = old.name; icon = old.icon; gid = old.id; } }
+  if (name) groups.push({ id: gid, name, icon });
   const stamp = Date.now().toString(36);
   /* 與現有電台網址相同者：沿用現有電台的 id、名稱、說明，並帶入它的最愛／隱藏狀態。
      合併模式由 buildPlan 以網址去重略過；取代模式因此保留它（不被刪、不換 id、最愛不掉）。分類則依使用者在預覽選的分類。 */
@@ -1902,7 +2017,7 @@ function aiSyncParsed() {
   const exist = new Map(stations.map(s => [key(s.url), s]));
   const favorites = [], hid = [];
   const out = a.stations.map((s, i) => {
-    const g = name ? AI_GROUP_ID : '', ex = exist.get(key(s.url));
+    const g = name ? gid : '', ex = exist.get(key(s.url));
     if (!ex) return { id: 'ai' + stamp + i, group: g, name: s.name, url: s.url };
     if (favs.includes(ex.id)) favorites.push(ex.id);
     if (hidden.has(ex.id)) hid.push(ex.id);
@@ -1910,8 +2025,11 @@ function aiSyncParsed() {
     if (typeof ex.desc === 'string' && ex.desc.trim()) o.desc = ex.desc;
     return o;
   });
+  /* 併入既有分類：帶著它的電台自訂順序與分頁位置，取代模式才不會弄丟 */
+  const order = Object.create(null), saved = old && getOrder()[gid], ids = new Set(out.map(s => s.id));
+  if (saved) order[gid] = saved.filter(id => ids.has(id));
   impParsed = {
-    groups, skipped: new Map(), order: Object.create(null), ov: Object.create(null), hidden: hid, favorites, hiddenGroups: [], tabOrder: [], meta: { appVersion: '' },
+    groups, skipped: new Map(), order, ov: Object.create(null), hidden: hid, favorites, hiddenGroups: [], tabOrder: old ? strList('tabOrder').filter(g => g === gid) : [], meta: { appVersion: '' },
     stations: out,
   };
 }
@@ -1929,7 +2047,7 @@ function renderAiCatUi() {
     const box = $('impCatIcons'); box.innerHTML = '';
     Object.keys(CG_ICONS).forEach(k => {
       const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'cgic' + (k === aiIcon ? ' on' : '');
-      bt.innerHTML = tabSvg(CG_ICONS[k]); bt.setAttribute('aria-label', k);
+      bt.innerHTML = tabSvg(CG_ICONS[k]); bt.setAttribute('aria-label', iconName(k));
       bt.onclick = () => { aiIcon = k; aiSyncParsed(); renderAiCatUi(); renderImportPreview(); };
       box.appendChild(bt);
     });
@@ -1996,7 +2114,7 @@ if ('serviceWorker' in navigator) {   // 有新版時：沒在播放、沒開視
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(e => log('SW 註冊失敗 ' + e.message));
 
 /* 設定與其四個選項的視窗（顯示分類、電台管理、加入主畫面教學）：點視窗外的範圍（背景）就關閉；視窗內部不受影響 */
-['dlgSettings', 'dlgGroupPick', 'dlgManage', 'dlgInstall', 'dlgAbout', 'dlgIntro', 'dlgAI'].forEach(id => $(id) && $(id).addEventListener('click', e => {
+['dlgSettings', 'dlgGroupPick', 'dlgManage', 'dlgInstall', 'dlgAbout', 'dlgIntro', 'dlgAI', 'dlgLang'].forEach(id => $(id) && $(id).addEventListener('click', e => {
   const d = e.currentTarget; if (e.target !== d) return;
   const r = d.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
