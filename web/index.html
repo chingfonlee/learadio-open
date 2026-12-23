@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LeaRadio｜自己的網路廣播播放器</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="免安裝、免註冊的網路廣播播放器。電台由你自己新增或匯入，可設我的最愛與定時停止，也能加入手機主畫面。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LeaRadio">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="LeaRadio｜自己的網路廣播播放器">
+<meta property="og:description" content="免安裝、免註冊的網路廣播播放器。電台由你自己新增或匯入，可設我的最愛與定時停止，也能加入手機主畫面。">
+<meta property="og:url" content="https://learadio.licf.dev/">
+<meta property="og:image" content="https://learadio.licf.dev/og-image-7.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LeaRadio 聽廣播免安裝">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LeaRadio｜自己的網路廣播播放器">
+<meta name="twitter:description" content="免安裝、免註冊的網路廣播播放器。電台由你自己新增或匯入，可設我的最愛與定時停止，也能加入手機主畫面。">
+<meta name="twitter:image" content="https://learadio.licf.dev/og-image-7.jpg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f6f1e9">
+<meta name="color-scheme" content="light dark">
+<script>/* 先套用已儲存的主題，避免載入時閃一下 */
+try{var t=JSON.parse(localStorage.getItem('lr.theme'));if(t)document.documentElement.dataset.theme=t;var p=JSON.parse(localStorage.getItem('lr.palette'));if(p&&p!=='a')document.documentElement.dataset.palette=p}catch(e){}</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LeaRadio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand"><span class="dot"></span>LeaRadio</div>
+    <div class="hbtns">
+    <button id="btnSleep" class="ghost" aria-label="定時停止"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.500" cy="13.500" r="7"/><path d="M10.500 9.500v4l2.500 1.500"/><path d="M15.500 2.800h4l-4 4.200h4"/></svg></button>
+    <button id="btnTheme" class="ghost" aria-label="切換深色或淺色"></button>
+    <button id="btnLayout" class="ghost" aria-label="切換分類版面"></button>
+    <button id="btnSettings" class="ghost" aria-label="設定">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    </div>
+    <div id="sleepPop" role="menu" hidden>
+      <div id="sleepInfo" hidden></div>
+      <button type="button" role="menuitem" data-min="30">30 分鐘</button>
+      <button type="button" role="menuitem" data-min="60">60 分鐘</button>
+      <button type="button" role="menuitem" data-min="90">90 分鐘</button>
+      <button type="button" role="menuitem" id="sleepCustomBtn">自訂…</button>
+      <div id="sleepCustomRow" hidden>
+        <input id="sleepCustom" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="分鐘" enterkeyhint="done" aria-label="自訂分鐘數">
+        <button type="button" id="sleepCustomOk" aria-label="確定"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>
+      </div>
+      <button type="button" role="menuitem" id="sleepOff" data-min="0" hidden>取消</button>
+    </div>
+  </header>
+
+  <div class="browse">
+    <nav id="tabs" role="tablist" aria-label="電台分類"></nav>
+    <button id="tabMore" type="button" hidden aria-expanded="false"></button>
+    <div class="pane">
+      <ul id="tabList" class="list"></ul>
+      <p id="paneEmpty" class="empty" hidden></p>
+      <p id="tabHint" class="hint-line">左滑移除電台，右滑移動電台，長按拖曳排序</p>
+    </div>
+  </div>
+
+  <section id="emptyState" class="empty-state" hidden aria-labelledby="emptyTitle">
+    <h2 id="emptyTitle">還沒有電台</h2>
+    <p>LeaRadio 是播放器，電台由你自己加入。新增電台需要 <code>https://</code> 開頭的串流網址；也可以匯入之前備份的清單。</p>
+    <div class="empty-actions">
+      <button type="button" id="btnEmptyAi" class="secondary">AI 搜尋</button>
+      <button type="button" id="btnEmptyImport" class="secondary">清單匯入</button>
+      <button type="button" id="btnEmptyAdd" class="secondary">手動新增</button>
+      <button type="button" id="btnEmptyPaste" class="secondary">文字匯入</button>
+    </div>
+    <details class="empty-tip">
+      <summary>怎麼找串流網址？</summary>
+      <p>先到你想聽的電台自己的官方網站，找「線上收聽」或「Listen live」頁面；有些電台會直接公布串流網址，也可以向電台詢問。網址要是 <code>https://</code> 開頭；若拿到的是 .pls、.m3u 這類播放清單檔，請打開它，貼上裡面真正的串流網址。</p>
+    </details>
+  </section>
+
+  <button id="btnAdd" class="add">＋ 新增電台</button>
+  <dialog id="dlgIntro" aria-labelledby="dlgIntroTitle">
+  <form method="dialog">
+    <div id="introBody" class="seo">
+    <h1 id="dlgIntroTitle">LeaRadio：自己的網路廣播播放器</h1>
+    <p>LeaRadio 是免費、免安裝的網路廣播播放器（PWA），用手機或電腦的瀏覽器就能使用，不需註冊。它只是播放器，不內建任何電台：電台由你自己新增或匯入，之後可設我的最愛、查看最近播放、使用定時停止，也能加入手機主畫面像 App 一樣開啟。</p>
+    <p lang="en">LeaRadio is a free, install-free web radio player that works in any modern browser, with no sign-up. It is only a player and comes with no stations: you add or import your own, then use favourites, recent plays and a sleep timer, or add it to your home screen.</p>
+    <h2>使用方式</h2>
+    <details open><summary>怎麼加入電台？</summary><p>按畫面上的「＋ 新增電台」，填入名稱與串流網址。串流網址必須以 <code>https://</code> 開頭，而且要是串流本身，不是播放清單檔（.pls、.m3u 等）。可以向電台索取收聽網址，或在電台官網的收聽頁找到它。</p><p lang="en">Tap "+ Add station" and enter a name and a stream URL. The URL must start with https:// and point to the stream itself, not a playlist file.</p></details>
+    <details><summary>怎麼匯入與匯出清單？</summary><p>到「設定」的「清單備份」：「匯出清單」會產生一個檔案，內含你的電台、分類、最愛與排序；「匯入清單」可選擇檔案或貼上文字，先預覽，再選「合併」或「取代」，匯入後也能復原一次。檔案只在你的裝置上處理，不會上傳。檔案內含你加入的串流網址，分享前請確認。</p><p lang="en">Settings &gt; List backup. Export creates a file with your stations, categories, favourites and order; import accepts a file or pasted text, shows a preview, lets you merge or replace, and can be undone once. Everything stays on your device.</p></details>
+    <details><summary>怎麼用 AI 找電台？</summary><p>到「設定」的「AI 搜尋」：輸入想找的電台，選填語言、地區、類型，複製產生的提示詞貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回來，預覽後匯入。AI 可能給出過期或錯誤的網址，匯入後請自行試聽確認。網站只擋明顯的內網位址與常見內網網域，無法擋解析到內網的網域或轉址，所以預覽的試聽由你自己決定要不要按。整個過程只在你的裝置上處理，不會上傳你輸入的內容。</p><p lang="en">Settings &gt; AI search. Describe the stations you want, optionally pick a language, region and genre, copy the prompt into any AI chat (ChatGPT, Claude, Gemini and so on), then paste its reply back, preview and import. AI may give outdated or wrong URLs, so listen to each station after importing. The site only blocks obvious private addresses and common private domain names; it cannot block domains or redirects that resolve to a private network, so previewing a stream is your choice. Everything is handled on your device; what you type is not uploaded.</p></details>
+    <details><summary>設定裡各項是做什麼的？</summary><p>「顯示分類」：決定首頁要顯示哪些分類，也能新增、編輯或刪除分類；關掉的分類，電台不會被刪除。「電台管理」：隱藏不想看的電台、移除不要的電台；隱藏隨時能再打開，移除後也能復原。「加入主畫面」：把 LeaRadio 放到手機主畫面，像 App 一樣開啟。「AI 搜尋」：輸入主題，複製提示詞貼給其他對話 AI，再把結果複製貼上，完成匯入；類別可以自己新增。「重設」：恢復預設排序，或一次清空所有電台與分類；清空前會確認，也能復原。「清單備份」：把電台清單匯出成檔案備份，或從檔案、文字匯入，換手機或重裝時用。第一次打開設定時會有逐項說明，也可以用下方的「重新導覽」再看一次。</p><p lang="en">Settings: Show categories chooses which categories appear on the home screen and lets you add, edit or delete categories (hidden categories keep their stations). Manage stations hides or removes stations; hiding can be undone any time and removals can be undone. Add to home screen puts LeaRadio on your phone like an app. AI search: enter a topic, copy the prompt into any AI chat, then paste the result back to import it; categories can be added. Reset restores the default order or clears all stations and categories (with confirmation, and it can be undone). List backup exports your list to a file, or imports from a file or text, for a new phone or a reinstall. The first time you open Settings there is a short walkthrough; use Restart tour below to see it again.</p></details>
+    <details><summary>怎麼加到手機主畫面？</summary><p>iPhone 在 Safari 點分享按鈕，選「加入主畫面」；Android 在 Chrome 選單選「安裝應用程式」或「加到主畫面」。App 內設定也有教學。</p><p lang="en">On iPhone use Safari Share &gt; Add to Home Screen; on Android use Chrome menu &gt; Install app.</p></details>
+    <details><summary>為什麼有時候電台沒聲音？</summary><p>串流由各電台或其營運單位提供，可能因維護、換網址或地區限制而中斷。請重新點選、確認網址是否仍有效，持續無聲時可用 App 內的意見回饋通知我們。</p><p lang="en">Streams are provided by the stations and may be interrupted or change address. Retry, check the URL, and use the in-app feedback form if it persists.</p></details>
+    <details><summary>iPhone 鎖定畫面暫停後按播放沒反應？</summary><p>這是已知問題：在 iPhone 的鎖定畫面按「暫停」，等幾分鐘後再按「播放」，有時沒有反應，播放器也可能從鎖定畫面消失。原因是 iOS 會凍結沒有聲音輸出的網頁，屬於系統限制，目前沒有解決方案。短時間內暫停通常可以正常恢復；若沒反應，請回到 LeaRadio 重新點選電台播放。如果你知道可行的解法，歡迎透過 App 內「聯絡與留言」告訴我們。</p><p lang="en">Known issue: on iPhone, if you pause from the lock screen and press play a few minutes later, it may not respond and the player can disappear from the lock screen. iOS freezes web pages that are not producing sound, so this is a system limitation with no known fix yet. Short pauses usually resume fine; otherwise return to LeaRadio and select the station again. If you know a workaround, please tell us through Contact in the app.</p></details>
+    <details><summary>會收集我的資料嗎？</summary><p>不使用廣告，也不做個人追蹤。電台清單由你自行提供，存在你的裝置上；我的最愛、配色等設定也只存在你的裝置上。本站使用 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計（如瀏覽次數、載入時間、大概的瀏覽器與地區），用來了解網站是否有人使用；來自歐盟的訪客不納入統計。不使用廣告，也不建立個人檔案。你的電台清單與設定仍只存在你的裝置上。只有在你送出意見回饋時，才會保存留言內容與協助排查問題的裝置資訊，詳見<a href="/privacy/">隱私說明</a>。</p><p lang="en">No ads and no tracking of individuals. Your station list and settings stay on your device. Cloudflare Web Analytics provides anonymous page-view and performance statistics (such as page views, load times, and the approximate browser and region) so we can tell whether the site is used at all; visitors from the EU are excluded. It is not used for ads and no personal profile is built. Your station list and settings stay on your device. Only feedback you submit is stored. See the <a href="/privacy/">privacy notice</a>.</p></details>
+    <p class="note">LeaRadio 是播放器，不提供、不儲存、不錄製任何電台或廣播內容。電台由使用者自行加入，其名稱、標誌與節目內容之權利屬原權利人所有，本站與任何電台無隸屬、授權或代言關係。權利人如希望調整或移除相關資訊，請透過 App 內的意見回饋表單聯絡，我們會儘速處理。</p>
+    <p class="note" lang="en">LeaRadio is a player. It does not provide, store or record any station or audio content. Stations are added by users; their names, marks and content belong to their respective owners, and LeaRadio is not affiliated with or endorsed by any station. Rights holders may contact us through the in-app feedback form.</p>
+    </div>
+    <div class="actions"><button id="btnTourRestart" type="button" class="secondary">重新導覽</button><button id="btnIntroClose" value="close" class="textclose">關閉</button></div>
+  </form>
+</dialog>
+</main>
+
+<!-- 底部播放列：放在拇指最容易按到的位置 -->
+<footer id="bar">
+  <div class="meta">
+    <div class="metarow">
+      <div id="nowGroup" class="eyebrow"></div>
+      <div id="nowStatus" class="status" role="status" aria-live="polite"></div>
+    </div>
+    <div id="nowName">尚未選擇電台</div>
+  </div>
+  <div class="controls">
+    <button id="btnPrev" class="ghost" aria-label="上一台">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <button id="btnPlay" class="play" aria-label="播放"></button>
+    <button id="btnNext" class="ghost" aria-label="下一台">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+    </button>
+  </div>
+</footer>
+
+<div id="toastScrim" class="toast-scrim" hidden></div>
+<div id="toast" class="toast" role="status" hidden><span id="toastText"></span><div class="toast-actions"><button id="btnToastUndo" type="button" class="textbtn">復原</button><button id="btnToastClose" type="button" class="textbtn">確定</button></div></div>
+
+<dialog id="dlgSettings" aria-labelledby="dlgSettingsTitle">
+  <form method="dialog">
+    <div class="sethead"><h2 id="dlgSettingsTitle">設定</h2><span class="sethead-btns"><button id="btnContact" type="button" class="ghost" aria-label="聯絡與留言"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.500h8M8 12.500h5"/></svg></button><button id="btnAbout" type="button" class="ghost" aria-label="版權說明"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.800 9.500a3.600 3.600 0 1 0 0 5"/></svg></button><button id="btnIntro" type="button" class="ghost" aria-label="關於 LeaRadio"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.700 9.600a2.400 2.400 0 1 1 3.500 2.100c-.8.4-1.200.9-1.200 1.800"/><path d="M12 16.600h.01"/></svg></button></span></div>
+    <div id="palettes" role="radiogroup" aria-label="配色">
+      <button type="button" role="radio" data-p="a" aria-checked="false" style="--c1:#f6f1e9;--c2:#c4704c"><span class="sw"></span>暖紙奶茶</button>
+      <button type="button" role="radio" data-p="b" aria-checked="false" style="--c1:#eef3f5;--c2:#4f8fa1"><span class="sw"></span>海鹽灰藍</button>
+      <button type="button" role="radio" data-p="c" aria-checked="false" style="--c1:#f0f5f1;--c2:#4f936f"><span class="sw"></span>薄荷森林</button>
+      <button type="button" role="radio" data-p="d" aria-checked="false" style="--c1:#f4f1f8;--c2:#7f70bf"><span class="sw"></span>暮色薰衣草</button>
+    </div>
+    <div id="advancedOpts" hidden>
+      <label class="field">HLS 播放引擎
+        <select id="selEngine">
+          <option value="native">Safari 原生（建議）</option>
+          <option value="hlsjs">hls.js（實驗）</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="chkWatchdog" checked><span>卡住偵測（15 秒沒前進就重連）</span></label>
+    </div>
+    <div id="setGrid">
+      <button id="btnGroupPick" type="button" class="tile" autofocus><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>顯示分類</span></button>
+      <button id="btnManage" type="button" class="tile"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>電台管理</span></button>
+      <button id="btnInstall" type="button" class="tile"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 9v6M9 12h6"/></svg><span>加入主畫面</span></button>
+      <button id="btnAiImport" type="button" class="tile"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.500 9.500l-4.700 1.800L12 16l-1.800-4.700L5.500 9.500l4.700-1.800z"/><path d="M18.500 15v4M16.500 17h4"/></svg><span>AI 搜尋</span></button>
+    </div>
+    <div id="toolPair">
+      <button id="btnReset" type="button" class="tile wide-tile" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>重設</span></button>
+      <button id="btnBackup" type="button" class="tile wide-tile" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg><span>清單備份</span></button>
+    </div>
+    <div id="resetMenu" hidden>
+      <button id="btnResetTabs" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/></svg><span>恢復預設分頁順序</span></button>
+      <button id="btnResetOrder" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h4M17 6v12M14.500 15.500L17 18l2.500-2.500"/></svg><span>恢復預設電台順序</span></button>
+      <button id="btnResetAll" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg><span>清空電台與分類</span></button>
+    </div>
+    <div id="backupMenu" hidden>
+      <button id="btnExport" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>匯出清單</span></button>
+      <button id="btnImportFile" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg><span>匯入清單（檔案）</span></button>
+      <button id="btnCopyList" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 0 1 2-2h8"/></svg><span>複製文字用來匯入清單</span></button>
+      <button id="btnImportText" type="button" class="rrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span>貼上文字匯入</span></button>
+      <button id="btnImportUndo" type="button" class="rrow" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>復原上次匯入</span></button>
+    </div>
+    <p id="uninstallHint" class="inst-sub" hidden>已安裝為應用程式。要移除時，點視窗右上角「⋮」→「解除安裝 LeaRadio」，或到系統的「應用程式」清單解除安裝。</p>
+    <div id="segs" role="tablist" hidden>
+      <button type="button" role="tab" data-pane="diag" aria-selected="false">即時診斷</button>
+      <button type="button" role="tab" data-pane="log" aria-selected="false">事件記錄</button>
+    </div>
+    <div id="paneDiag" class="segpane" hidden><pre id="diag">—</pre></div>
+    <div id="paneLog" class="segpane" hidden><pre id="log"></pre><button id="btnCopyLog" type="button" class="secondary">複製記錄</button><button id="btnClearLog" type="button" class="secondary">清除記錄</button></div>
+    <div class="actions"><button id="btnClose" value="close" class="textclose">關閉</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgContact" aria-labelledby="dlgContactTitle">
+  <form id="formContact" method="dialog" novalidate>
+    <h2 id="dlgContactTitle">聯絡與留言</h2>
+    <div id="ctForm">
+      <p class="hint">有問題或建議都歡迎留言。姓名與 email 只用於回覆，留言保存一年。</p>
+      <label class="field">姓名<input id="ctName" maxlength="40" autocomplete="name" enterkeyhint="next"></label>
+      <label class="field">Email<input id="ctEmail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="off" enterkeyhint="next"></label>
+      <label class="field">留言<textarea id="ctMsg" rows="5" maxlength="1000"></textarea></label>
+      <div class="trap" aria-hidden="true"><label>網站<input id="ctWeb" tabindex="-1" autocomplete="off"></label></div>
+      <div id="ctTs"></div>
+      <p id="ctErr" class="errline" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="btnCtCancel" class="secondary">取消</button>
+        <button type="submit" id="btnCtSend" class="primary">送出</button>
+      </div>
+    </div>
+    <div id="ctDone" hidden>
+      <p class="hint">已收到你的留言，編號 <b id="ctNo"></b>。謝謝你！</p>
+      <div class="actions"><button type="button" id="btnCtDone" class="primary">完成</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAbout" aria-labelledby="dlgAboutTitle">
+  <form method="dialog">
+    <h2 id="dlgAboutTitle">版權說明</h2>
+    <div id="aboutBody">
+      <h3>電台</h3>
+      <p>LeaRadio 是播放器，不提供、不推薦、不儲存任何電台或廣播內容。電台由使用者自行加入，其名稱、節目與商標屬各自的權利人；本站與任何電台無隸屬、授權或代言關係。</p>
+      <h3>隱私</h3>
+      <p>電台清單由你自行提供，存在你的裝置上；收聽設定（我的最愛、配色、版面等）也只存在你的裝置上，不會上傳。本站不使用廣告，也不做個人追蹤；僅以 Cloudflare Web Analytics 取得匿名的頁面瀏覽與效能統計，用來了解網站是否有人使用，來自歐盟的訪客不納入統計。若你送出留言，會保存姓名、Email、留言內容，以及協助排查問題的裝置與版本資訊（如瀏覽器、螢幕大小、語言、國家／地區、目前電台）；IP 僅以加鹽雜湊保存，不存原始位址。這些資料只用於回覆與改善本站，不提供給第三方，保存一年後自動刪除。如需提前刪除，請再留言告知。完整說明見<a href="/privacy/" target="_blank" rel="noopener">隱私說明</a>。</p>
+      <h3>字體</h3>
+      <p>英數字使用 Nunito（Copyright 2014 The Nunito Project Authors），依 SIL Open Font License 1.1 授權使用。中文使用裝置內建字體。</p>
+      <h3>程式元件</h3>
+      <p>HLS 播放使用 hls.js，依 Apache License 2.0 授權。</p>
+      <p id="aboutVer" class="hint"></p>
+    </div>
+    <div class="actions"><button id="btnAboutClose" value="close" class="textclose">關閉</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgInstall" aria-labelledby="dlgInstallTitle">
+  <form method="dialog">
+    <h2 id="dlgInstallTitle">加入主畫面</h2>
+    <p class="hint">點擊分享<svg class="shareic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="分享"><path d="M12 15V3"/><path d="M8.500 6.500L12 3l3.500 3.500"/><path d="M8 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>加入主畫面</p>
+    <div id="instBody">
+    <div id="instNote" class="inst-note" hidden>
+      <span id="instNoteText"></span>
+      <button id="btnCopyUrl" type="button" class="textbtn" hidden>複製網址</button>
+    </div>
+    <div id="instIOS">
+      <div class="inst-step">
+        <div class="inst-title"><b>1</b>點 Safari 的「分享」</div>
+        <svg class="il" viewBox="0 0 280 84" role="img" aria-label="Safari 工具列範例，分享圖示（方框加向上箭頭）被標示">
+          <rect x="10" y="26" width="260" height="46" rx="16" fill="var(--bg)" stroke="var(--line)"/>
+          <path class="ln" d="M46 42l-8 8 8 8"/>
+          <path class="ln" d="M90 42l8 8-8 8"/>
+          <circle cx="140" cy="49" r="21" class="hi"/>
+          <g class="ln" style="stroke:var(--accent)"><path d="M140 38v16"/><path d="M134 43l6-6 6 6"/><path d="M133 47h-3a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3V50a3 3 0 0 0-3-3h-3"/></g>
+          <path class="ln" d="M184 42c4-2 7-2 10 0 3-2 6-2 10 0v16c-4-2-7-2-10 0-3-2-6-2-10 0z"/>
+          <rect class="ln" x="236" y="45" width="14" height="14" rx="3"/><path class="ln" d="M240 41h12a3 3 0 0 1 3 3v12"/>
+        </svg>
+        <p class="inst-sub">位置依機型與版本而異，常在底部或網址列旁。找不到時，點「⋯」再選「分享」。</p>
+      </div>
+      <div class="inst-step">
+        <div class="inst-title"><b>2</b>往上滑，點「加入主畫面」</div>
+        <svg class="il" viewBox="0 0 280 100" role="img" aria-label="分享選單，「加入主畫面」這一列被標示">
+          <rect x="30" y="4" width="220" height="92" rx="16" fill="var(--bg)" stroke="var(--line)"/>
+          <path class="ln" d="M44 14h10a2 2 0 0 1 2 2v4M44 14v16h7"/><circle class="ln" cx="53" cy="26" r="3.500"/><path class="ln" d="M55.500 28.500l3 3"/><path class="ln" d="M47 19h6M47 23h3"/>
+          <text x="66" y="26">在網頁中尋找</text>
+          <rect x="36" y="36" width="208" height="28" rx="9" class="hi"/>
+          <rect class="ln" x="42" y="43" width="14" height="14" rx="3.500" style="stroke:var(--accent)"/><path class="ln" d="M49 46v8M45 50h8" style="stroke:var(--accent)"/>
+          <text x="66" y="54" style="font-weight:600">加入主畫面</text>
+          <circle class="ln" cx="49" cy="79" r="7"/><path class="ln" d="M49 73.500l-3 7h6z"/>
+          <text x="66" y="82">標示</text>
+        </svg>
+        <p class="inst-sub">選單很長，找不到時往上滑；若只顯示一部分，點「檢視較多」。</p>
+      </div>
+      <div class="inst-step">
+        <div class="inst-title"><b>3</b>點右上角的「加入」</div>
+        <svg class="il" viewBox="0 0 280 100" role="img" aria-label="加入主畫面畫面，右上角的加入按鈕被標示">
+          <rect x="30" y="4" width="220" height="92" rx="16" fill="var(--bg)" stroke="var(--line)"/>
+          <text x="46" y="26" style="fill:var(--dim)">取消</text>
+          <text x="140" y="26" text-anchor="middle" style="font-weight:600">加入主畫面</text>
+          <circle cx="224" cy="22" r="17" fill="none" stroke="var(--accent)" stroke-width="1.500" opacity=".5"/>
+          <rect x="206" y="12" width="36" height="20" rx="10" style="fill:var(--accent)"/>
+          <text x="224" y="26" text-anchor="middle" style="fill:#fff;font-weight:600">加入</text>
+          <rect x="46" y="44" width="40" height="40" rx="10" style="fill:var(--accent)"/>
+          <path d="M60 54v20l16-10z" fill="#fff"/>
+          <rect x="96" y="52" width="140" height="24" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="106" y="68">LeaRadio</text>
+        </svg>
+        <p class="inst-sub">完成後，主畫面會出現 LeaRadio 圖示。</p>
+      </div>
+    </div>
+    <p id="instOther" class="inst-sub" hidden>請從瀏覽器選單選「安裝」或「加入主畫面」。選單裡沒有的話，代表這個瀏覽器不支援。</p>
+    </div>
+    <div class="actions"><button id="btnInstallClose" value="close" class="primary">關閉</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgGroupPick" aria-labelledby="dlgGroupPickTitle">
+  <h2 id="dlgGroupPickTitle">顯示分類</h2>
+  <p class="hint">關閉的分類不顯示，電台不會被刪除。</p>
+  <div id="groupPickList" class="group"></div>
+  <button id="btnCgAdd" type="button" class="secondary wide">＋ 新增分類</button>
+  <div class="actions"><button id="btnGroupPickDone" type="button" class="primary">完成</button></div>
+</dialog>
+
+<dialog id="dlgCG" aria-labelledby="cgTitle">
+  <form method="dialog" id="formCG">
+    <h2 id="cgTitle">新增分類</h2>
+    <label class="field">名稱（最多 10 字）<input id="cgName" required placeholder="例如：通勤"></label>
+    <div class="field-title">圖示</div>
+    <div id="cgIcons" class="icongrid"></div>
+    <div class="actions">
+      <button type="button" id="btnCgDelete" class="secondary" hidden>刪除</button>
+      <button type="button" id="btnCgCancel" class="secondary">取消</button>
+      <button type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgMove" aria-labelledby="moveTitle">
+  <h2 id="moveTitle">移到…</h2>
+  <div id="moveList"></div>
+  <div class="actions"><button id="btnMoveCancel" type="button" class="secondary">取消</button></div>
+</dialog>
+
+<dialog id="dlgManage" aria-labelledby="dlgManageTitle">
+  <form method="dialog">
+    <h2 id="dlgManageTitle">電台管理</h2>
+    <p class="hint">隱藏的電台隨時可以再打開</p>
+    <div id="manageList"></div>
+    <div id="undoBar" class="undo" hidden><span id="undoText"></span><button id="btnUndo" type="button" class="textbtn">復原</button></div>
+    <div class="actions"><button id="btnManageDone" value="close" class="primary">完成</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAdd" aria-labelledby="dlgAddTitle">
+  <form method="dialog" id="formAdd">
+    <h2 id="dlgAddTitle">新增電台</h2>
+    <label class="field">名稱<input id="addName" required placeholder="例如：我的電台"></label>
+    <label class="field">串流網址<input id="addUrl" type="url" required placeholder="https://..."></label>
+    <label class="field">說明（選填）<input id="addDesc" maxlength="40" placeholder="例如：經典搖滾"></label>
+    <label class="field">分類<select id="addGroup"></select></label>
+    <p id="addErr" class="errline" role="alert" hidden></p>
+    <div class="actions">
+      <button value="cancel" type="button" id="btnAddCancel" class="secondary">取消</button>
+      <button value="ok" type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfirm" aria-labelledby="cfTitle">
+  <h2 id="cfTitle"></h2>
+  <p id="cfText" class="cf-text"></p>
+  <div class="actions">
+    <button type="button" id="btnCfNo" class="secondary">取消</button>
+    <button type="button" id="btnCfYes" class="primary">好</button>
+  </div>
+</dialog>
+
+<input type="file" id="fileImport" accept=".json,application/json,text/plain" tabindex="-1">
+
+<dialog id="dlgListText" aria-labelledby="listTextTitle">
+  <h2 id="listTextTitle">貼上文字匯入</h2>
+  <p id="listTextHint" class="hint"></p>
+  <textarea id="listText" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div class="actions">
+    <button type="button" id="btnListTextCancel" class="secondary">取消</button>
+    <button type="button" id="btnListTextGo" class="primary">下一步</button>
+  </div>
+</dialog>
+
+<dialog id="dlgAI" aria-labelledby="aiTitle">
+  <h2 id="aiTitle">AI 搜尋</h2>
+  <div id="aiBody">
+    <ol class="aisteps">
+      <li class="aistep">
+        <div class="aihead"><span class="ainum" aria-hidden="true">1</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><b>輸入想找的電台</b></div>
+        <input id="aiQuery" maxlength="100" autocomplete="off" placeholder="例如：台灣的爵士電台" aria-label="想找什麼電台（最多 100 字）">
+        <div class="aiopts">
+          <label class="field">語言<select id="aiLang"></select></label>
+          <label class="field">地區<select id="aiRegion"></select></label>
+          <label class="field">類型<select id="aiGenre"></select></label>
+        </div>
+      </li>
+      <li class="aistep">
+        <div class="aihead"><span class="ainum" aria-hidden="true">2</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><b>複製提示詞，貼給 AI</b></div>
+        <p class="hint aisub">貼到 ChatGPT、Claude、Gemini 等任何 AI 對話。</p>
+        <button id="btnAiCopy" type="button" class="secondary aibtn" disabled>複製提示詞</button>
+        <p id="aiCopyMsg" class="hint" role="status"></p>
+        <details id="aiPromptBox"><summary>看提示詞內容</summary>
+          <textarea id="aiPrompt" rows="6" readonly spellcheck="false" aria-label="提示詞" placeholder="請先輸入想找的電台"></textarea>
+        </details>
+      </li>
+      <li class="aistep">
+        <div class="aihead"><span class="ainum" aria-hidden="true">3</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg><b>貼上 AI 的回覆</b></div>
+        <textarea id="aiPaste" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="電台名稱 | https://串流網址" aria-label="貼上 AI 的回覆"></textarea>
+      </li>
+    </ol>
+    <p class="hint" id="aiWarn">AI 給的網址可能過期或錯誤，匯入後請自行試聽確認。</p>
+    <details id="aiNote"><summary>注意事項</summary>
+      <p class="hint">貼給任何 AI（ChatGPT、Claude、Gemini 等），再把 AI 回覆的清單貼回這裡匯入。AI 可能給出過期或錯誤的網址，匯入後請自行試聽確認。網站只會擋明顯的內網位址與常見內網網域，無法擋解析到內網的網域或轉址，所以預覽的試聽請自行決定要不要按。</p>
+    </details>
+  </div>
+  <div class="actions">
+    <button type="button" id="btnAiClose" class="secondary">取消</button>
+    <button type="button" id="btnAiPreview" class="primary">預覽匯入</button>
+  </div>
+</dialog>
+
+<dialog id="dlgImport" aria-labelledby="dlgImportTitle">
+  <h2 id="dlgImportTitle">匯入清單</h2>
+  <p id="impErr" class="errline" role="alert" hidden></p>
+  <div id="impBody">
+    <p id="impSummary" class="hint"></p>
+    <label class="impopt"><input type="radio" name="impMode" value="merge" checked><span>合併（保留現有，加入匯入的內容）</span></label>
+    <label class="impopt"><input type="radio" name="impMode" value="replace"><span>取代（換成匯入的內容）</span></label>
+    <p id="impWarn" class="errline" hidden>目前的電台、分類、最愛與順序會被換掉；匯入後可復原。</p>
+    <div id="impAi" hidden>
+      <label class="field">分類（選填）
+        <select id="impCat"></select>
+      </label>
+      <div id="impCatNew" hidden>
+        <label class="field">新分類名稱（最多 10 字）<input id="impCatName" placeholder="例如：爵士"></label>
+        <div class="field-title">圖示</div>
+        <div id="impCatIcons" class="icongrid"></div>
+      </div>
+      <p id="impAiNote" class="hint"></p>
+    </div>
+    <div id="impListWrap" hidden>
+      <div class="field-title">將新增的電台</div>
+      <ul id="impList"></ul>
+      <button type="button" id="impMore" class="secondary" hidden></button>
+      <p class="hint">點 ▶ 會從你的裝置連到該網址試聽；不點也可以直接匯入。</p>
+    </div>
+    <details id="impSkip" hidden><summary id="impSkipSum"></summary><ul id="impSkipList"></ul></details>
+    <p id="impErr2" class="errline" role="alert" hidden></p>
+  </div>
+  <div class="actions">
+    <button type="button" id="btnImpCancel" class="secondary">取消</button>
+    <button type="button" id="btnImpGo" class="primary">匯入</button>
+  </div>
+</dialog>
+
+<audio id="audio" preload="none" playsinline></audio>
+<audio id="pvAudio" preload="none" playsinline></audio>
+<noscript><p style="margin:16px;font:14px/1.6 sans-serif">LeaRadio 需要開啟 JavaScript 才能播放電台。This radio player needs JavaScript to play stations.</p></noscript>
+<script src="/ai-import-data.js"></script>
+<script src="/ai-import-parse.js"></script>
+<script src="/app.js"></script>
+<script src="/tour.js"></script>
+</body>
+</html>

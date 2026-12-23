@@ -1,0 +1,3 @@
+# LeaRadio robots.txt（手寫靜態檔）：本站不希望被搜尋引擎或 AI 爬蟲編入索引。
+User-agent: *
+Disallow: /

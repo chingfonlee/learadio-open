@@ -1,0 +1,34 @@
+// 只快取 App 外殼；串流（跨網域）一律不攔截，避免干擾播放。
+// 外殼檔在安裝時整組預快取（略過瀏覽器 HTTP 快取，確保是新檔），之後快取優先，版本號遞增才會換整組。
+const CACHE = 'learadio-shell-v181';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'tour.js', 'ai-import-data.js', 'ai-import-parse.js', 'manifest.webmanifest',
+  'fonts/nunito-800-learadio.woff2', 'fonts/nunito-400-latin.woff2', 'fonts/nunito-700-latin.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.startsWith('/api/')) return;   // API：不攔截、不快取
+  if (req.headers.has('range')) return;                                              // Range 請求交給瀏覽器
+  e.respondWith((async () => {
+    const hit = await caches.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const r = await fetch(req);
+      if (r.ok && r.status === 200) {
+        const copy = r.clone();
+        e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}));
+      }
+      return r;
+    } catch (err) {
+      if (req.mode === 'navigate') { const idx = await caches.match('index.html'); if (idx) return idx; }
+      throw err;
+    }
+  })());
+});
