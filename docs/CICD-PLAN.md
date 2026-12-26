@@ -31,7 +31,7 @@
 - **金鑰（2026-12-02）**：站長已建 Cloudflare API token（Workers 範本），GitHub repository secrets 有 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（`gh secret list` 只看得到名稱）。
 - **步驟 3、4（2026-12-02，已寫、未在 GitHub 上跑過）**：
   - `tools/check-live.mjs`＋Skill `.claude/skills/deploy-check/`：部署後檢查正式網址的版本（連續 3 次一致，最多 240 秒，處理邊緣快取回舊版）、noindex、`/privacy/`、robots、404。**本機已驗證**：對線上 v181 全過；`--expect v999` 正確判失敗。
-  - `.github/workflows/preview.yml`（手動）：快速檢查 → `wrangler@4.168.0 versions upload`（不部署）→ 從輸出抓預覽網址 → `check-live --url … --quick` → 網址寫進執行摘要。
+  - `.github/workflows/preview.yml`（手動）：快速檢查 → `wrangler@4.168.0 versions upload`（不部署）→ 從輸出抓預覽網址 → `check-live --url … --quick` → 網址不公開（2026-12-26 起紀錄與摘要都隱藏，到 Cloudflare 後台查看）。
   - `.github/workflows/deploy.yml`（手動、只能從 `main`、輸入欄要打 `deploy`）：快速檢查＋`--node-only` → `wrangler@4.168.0 deploy` → `check-live`。
   - `workflow_dispatch` 要等 workflow 檔進了 `main` 才能在 GitHub 上觸發，所以流程是：PR（跑既有測試）→ 合併 → 站長同意後觸發 Preview 驗證 → Deploy 要等站長說「部署」。
   - PR #2 測試全過後合併（`bbfb0cf`）。
