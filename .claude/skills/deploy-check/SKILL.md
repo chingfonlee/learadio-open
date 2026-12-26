@@ -18,7 +18,11 @@ description: 部署後（或預覽版本上傳後）檢查 LeaRadio 線上網址
 
 ## 在 GitHub Actions 裡
 - `Deploy` workflow（手動、只能從 `main`、輸入 `deploy`）部署後自動跑 `node tools/check-live.mjs`。
-- `Preview` workflow 上傳預覽版本後自動跑 `--url <預覽網址> --quick`，預覽網址寫在該次執行的摘要。
+- `Preview` workflow 上傳預覽版本後自動跑 `--url <預覽網址> --quick`，預覽網址不寫進紀錄與摘要（倉庫是公開的），到 Cloudflare 後台 Workers → learadio → Deployments 查看。
+- 兩個 workflow 的 wrangler 輸出都經過 `tools/redact-log.mjs`，濾掉 `workers.dev` 主機名稱與電子郵件。
+
+## 改了 preview.yml、deploy.yml 或 redact-log.mjs 之後
+`node tools/tests/ci/redact-log.test.mjs`：取出兩個 workflow 的實際步驟，用假的 `npx` 與假的線上檢查執行，確認紀錄與摘要沒有網址或電子郵件，且上傳、部署、檢查失敗時步驟仍會失敗。不連網、不需金鑰。Windows 需要 Git Bash（位置不同時設 `LR_BASH`）。
 
 ## 程式驗不到、需實機
 - iPhone 要完全關閉 App 再開才會換成新版；播放、鎖屏等行為照各 Skill 的 `MANUAL-iphone.md`。
