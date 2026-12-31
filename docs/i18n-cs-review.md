@@ -92,7 +92,7 @@
 | `settings.reset.tabs`／`order` | Obnovit výchozí pořadí … | Obnovit pořadí … |
 | `settings.reset.tabsDone`／`orderDone` | Výchozí pořadí obnoveno | Pořadí obnoveno |
 | `settings.reset.all` | Smazat stanice a kategorie | Smazat vše |
-| `backup.importFile` | Importovat seznam (soubor) | Import ze souboru |
+| `backup.importFile` | Importovat seznam (soubor) | Import ze souboru（v207 改 Importovat ze souboru，見第八節） |
 | `backup.copyList` | Zkopírovat seznam jako text | Kopírovat jako text |
 | `import.mode.replace` | Nahradit (použít importovaný seznam) | Nahradit celý seznam |
 | `tour.items.sleep.title` | Časovač vypnutí | Časovač |
@@ -129,3 +129,28 @@ astra 6.3 逐項核對 479 鍵與本文件：術語、單複數（四類規則�
 - **已套用**：`v Nastavení` → `v nastavení aplikace`（中；大寫 Nastavení 可能被看成 iOS「設定」App，改指 Safari 中 LeaRadio 自己的設定）。
 - **審稿提出但未採用（站長決定只修上一項）**：`Aplikace LeaRadio otevřená`（品牌詞性）、`nesdílí data s verzí v Safari`、引用「Exportovat seznam」、`použijte` → `klepněte na`。完整建議稿較原稿長約 14%。
 - 需確認：母語者看 LeaRadio 的語法性別；iPhone 實機看換行。中英文「設定／Settings」同樣模糊，未改。
+
+## 八、astra 6.3 high 審 22 題（v207）
+
+審的是給母語者的 22 題，另掃全部 480 鍵；14 題正確、7 題建議改、1 題必改。
+
+**已套用（11 鍵）**
+| 鍵 | 改成 | 原因 |
+|---|---|---|
+| `tab.hint` | Přejetím doleva zobrazíte volbu „Odebrat“, doprava volbu „Přesunout“. Dlouhým stisknutím a tažením změníte pořadí. | 原句寫成滑動就直接移除；原意是顯示按鈕 |
+| `import.mode.merge` | Sloučit do jednoho seznamu | 原句像會保留兩份清單 |
+| `faq.backup.a` | 引用的三個按鈕名稱同步 | 與按鈕一致 |
+| `group.name.placeholder` | např. Do práce | 原範例 14 字元，超過 10 字上限 |
+| `manage.hint` | Klepnutím na název stanice ji upravíte. | 原句像只能改名稱 |
+| `import.preview.hint`、`aiImport.note.body`、`faq.ai.a` | i bez poslechu ukázky | 可略過的是試聽，不是預覽 |
+| `aiImport.info.inputTruncated` | Vstup je příliš dlouhý. Počet řádků zpracovaných od začátku: {n}. Zbytek byl přeskočen. | 補上其餘已略過 |
+| `aiImport.skipped.dupBatch` | Počet přeskočených duplicitních URL v této dávce: {n} (…) | 避開數詞一致問題 |
+| `backup.importFile` | Importovat ze souboru | 按鈕用不定式 |
+
+**未採用**
+- `settings.reset.tabs／order／all` 加長版、`aiImport.preview` → Zobrazit náhled：實測會多換一行（前者 320，後者 320／375／390）。
+- `common.undo` → Vrátit：放得下（320 的 undoBar 高 7px），但 Apple 也用 Zpět，等母語者決定。
+- `empty.standalone` 列出選單路徑、`settings.palette.aria` → Barevné schéma、`aiImport.info.limit` 拆句：現文無錯。
+- `settingsTour.reset.body`：中英文同樣寫能復原，要改須三語一起改。
+
+`Přidat na plochu` 與 `Anotace` 已對照 Apple 捷克語 iPhone 使用手冊，用詞相同；分享選單的實機畫面仍未核對。仍需母語者：`status.buffering`、`common.undo`、配色名稱、`genre.World`、prompt。
